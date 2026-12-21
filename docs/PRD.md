@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Owner** | Samuel Ojetunde ([@samjay8](https://github.com/samjay8)) |
-| **Status** | Draft v0.1, 20 Dec 2026. Nothing in this repo is built yet; see [MVP.md](MVP.md) for the build plan |
+| **Status** | Draft v0.1, 20 Dec 2026. Build status: [PROGRESS.md](../PROGRESS.md); build plan: [MVP.md](MVP.md) |
 | **Target** | [Stellar Hacks: Full Orbit](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail), submissions close **29 Dec 2026, 21:00 Lagos (20:00 UTC)** |
 | **Builds on** | [Tessera](https://github.com/Use-Tessera/tessera) (FROST threshold signers with per-signer policy) and [tessera-coordinator](https://github.com/Use-Tessera/tessera-coordinator) |
 
