@@ -13,6 +13,7 @@ as the work. Background for a new contributor: [HANDOFF.md](HANDOFF.md).
 | Spike: x402 client signer interface | 21 Dec | Done | Decision D1 |
 | `tessera-x402` adapter + tests | 21 Dec | Done (unit-tested) | 11 tests in `packages/tessera-x402/test` |
 | Signer policies for S1/S2/S3 | 21 Dec | Done | `demo/policies` |
+| UI design: landing page, console, phone approval | 21 Dec | Landing done; console and phone to restyle | `docs/DESIGN.md` |
 | **M1**: first Tessera-signed x402 payment on testnet via a public facilitator | 23 Dec | Not started | tx hash goes here |
 | **M2**: MCP `pay_and_fetch`, Claude buys `/report` | 24 Dec | Not started | |
 | Router pre-check + Scene 1 and Scene 3 | 25 Dec | Not started | |
@@ -77,6 +78,8 @@ as the work. Background for a new contributor: [HANDOFF.md](HANDOFF.md).
   build a fresh entry.
 
 ## Log
+
+- **2026-12-21 (afternoon)**: UI designed on a design canvas (landing page in the final mosaic look; console and phone approval in an earlier look). Tokens and rules written to docs/DESIGN.md.
 
 - **2026-12-21**: Read `@x402/stellar` 2.34 and `@stellar/stellar-sdk` 17.5
   sources; found the `authorizeEntry` override (D1). Built

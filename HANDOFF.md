@@ -49,6 +49,12 @@ audit logs on start.
 
 Why approve first: an x402 entry may expire in ~60 s, faster than a human taps.
 
+## Design
+
+The UI (landing page, owner console, phone approval screen) is on a design
+canvas; tokens, type and rules are in [docs/DESIGN.md](docs/DESIGN.md). Build
+any web UI from those, not from a UI kit.
+
 ## Repo map
 
 | Path | State | What it is |
