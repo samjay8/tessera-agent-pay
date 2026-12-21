@@ -1,0 +1,25 @@
+# Signer S2 (auto) policy for Tessera Agent Pay: the AUTO BUDGET.
+# Payments within these limits are signed by S1+S2 with no human involved.
+# Anything above goes to the human route (S1+S3, Telegram approval).
+
+network = "testnet"
+max_fee = 100000
+max_validity = 900
+
+[operations]
+allow = ["invoke_contract"]
+
+[[token]]
+contract = "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA"
+per_transaction = "2"
+per_hour = "5"
+per_day = "20"
+decimals = 7
+
+# Optional: pay only the demo API's account automatically. Fill in after
+# `scripts/setup-testnet.sh` prints it.
+# [destinations]
+# allow = ["G...DEMO_API_PAYEE"]
+
+[auth]
+max_validity_ledgers = 120

@@ -1,0 +1,24 @@
+# Signer S1 (agent-side) policy for Tessera Agent Pay: the HARD CEILING.
+# Same format as Use-Tessera/tessera examples/policy.toml (v0.3.0).
+# S1 takes part in both routes (auto: S1+S2, human: S1+S3), so nothing above
+# these limits can ever be signed, whoever approves it.
+
+network = "testnet"
+max_fee = 100000
+max_validity = 900
+
+[operations]
+allow = ["invoke_contract"]
+
+# USDC on testnet (Circle's SAC). x402's exact scheme pays with SEP-41 transfer.
+[[token]]
+contract = "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA"
+per_transaction = "50"
+per_hour = "50"
+per_day = "100"
+decimals = 7
+
+# x402 payments are Soroban authorization entries that the facilitator submits.
+# Entries must expire within 120 ledgers (about 10 minutes) of the latest.
+[auth]
+max_validity_ledgers = 120

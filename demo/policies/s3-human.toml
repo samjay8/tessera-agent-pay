@@ -1,0 +1,20 @@
+# Signer S3 (human) policy for Tessera Agent Pay. S3 sits behind the approval
+# gate (gate/), which only forwards round 2 after the owner taps Approve on
+# Telegram for this exact payee and amount. Its own limits equal the ceiling.
+
+network = "testnet"
+max_fee = 100000
+max_validity = 900
+
+[operations]
+allow = ["invoke_contract"]
+
+[[token]]
+contract = "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA"
+per_transaction = "50"
+per_hour = "50"
+per_day = "100"
+decimals = 7
+
+[auth]
+max_validity_ledgers = 120
