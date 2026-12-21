@@ -65,6 +65,12 @@ as the work. Background for a new contributor: [HANDOFF.md](HANDOFF.md).
 
 ## Known issues and risks
 
+- **CI workflow not committed yet.** The GitHub connector used to push cannot
+  write `.github/workflows/`. Add `.github/workflows/ci.yml` from a local clone
+  (Node 22: `npm install`, `npm run typecheck`, `npm test`, `npm run build`).
+- **No `package-lock.json` committed** (too large for the connector's push).
+  Run `npm install` and commit the lockfile from a local clone.
+
 - Not yet run against a real facilitator (workspace has no testnet access).
 - tessera-wasm `check()` assumes zero spend; the router must add spend windows.
 - x402 entries can expire in ~60 s; the human route must approve first, then

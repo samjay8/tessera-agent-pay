@@ -66,6 +66,10 @@ npm ci
 npm run typecheck && npm test && npm run build
 ```
 
+Two files still need committing from a local clone: `package-lock.json`
+(after `npm install`) and `.github/workflows/ci.yml` (Node 22: install,
+typecheck, test, build). See PROGRESS.md "Known issues".
+
 The cloud workspace that wrote this code **cannot reach Stellar testnet,
 friendbot or facilitators** (network allowlist). Every testnet step runs on
 Samuel's machine.
