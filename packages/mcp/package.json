@@ -1,0 +1,29 @@
+{
+  "name": "@tessera-agent-pay/mcp",
+  "version": "0.1.0",
+  "description": "MCP server: lets an agent pay x402 APIs from a Tessera group, without holding a key",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "dist/server.js",
+  "bin": { "tessera-agent-pay-mcp": "dist/server.js" },
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "@stellar/stellar-sdk": "^17.5.0",
+    "@tessera-agent-pay/tessera-x402": "*",
+    "@x402/core": "^2.35.0",
+    "@x402/fetch": "^2.35.0",
+    "@x402/stellar": "^2.34.0",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.7"
+  }
+}
