@@ -15,7 +15,7 @@ as the work. Background for a new contributor: [HANDOFF.md](HANDOFF.md).
 | Signer policies for S1/S2/S3 | 21 Dec | Done | `demo/policies` |
 | UI design: landing page, console, phone approval | 21 Dec | Landing done; console and phone to restyle | `docs/DESIGN.md` |
 | **M1**: first Tessera-signed x402 payment on testnet | 23 Dec | **Done 22 Dec** (self-hosted facilitator; see D5) | [`5a0d7434…7063c`](https://stellar.expert/explorer/testnet/tx/5a0d7434bc9fdea709017aea49576e915fd3f5b7a0eb772e9bae48c75457063c): group `GCUHIEOW…` paid 0.01 USDC, S1+S2, 2 of 3 signers |
-| **M2**: MCP `pay_and_fetch`, Claude buys `/report` | 24 Dec | Not started | |
+| **M2**: MCP `pay_and_fetch`, Claude buys `/report` | 24 Dec | **Done 22 Dec** (driven over stdio by an MCP client; Claude Desktop config documented, not yet run in the app) | [`996b5a5c…0963`](https://stellar.expert/explorer/testnet/tx/996b5a5c3f2b852b124851c0bd582f686f41b19fc851a6e03cdc9e68076f0963); T1, T2 pass; over-budget call refused by S2 with reasons |
 | Router pre-check + Scene 1 and Scene 3 | 25 Dec | Not started | |
 | **M3**: Telegram gate, Scene 2 approved from the phone | 26 Dec | Not started | tx hash goes here |
 | `get_history`, `get_budget`, one-command demo, tests | 27 Dec | Not started | |

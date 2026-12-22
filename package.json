@@ -5,9 +5,9 @@
   "type": "module",
   "workspaces": ["packages/*", "demo/api"],
   "scripts": {
-    "build": "npm run build --workspaces --if-present",
+    "build": "npm run build -w @tessera-agent-pay/tessera-x402 && npm run build -w @tessera-agent-pay/mcp",
     "test": "npm test --workspaces --if-present",
-    "typecheck": "npm run typecheck --workspaces --if-present"
+    "typecheck": "npm run build -w @tessera-agent-pay/tessera-x402 && npm run typecheck --workspaces --if-present"
   },
   "engines": { "node": ">=22.12" }
 }
