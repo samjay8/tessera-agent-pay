@@ -55,67 +55,96 @@ The UI (landing page, owner console, phone approval screen) is on a design
 canvas; tokens, type and rules are in [docs/DESIGN.md](docs/DESIGN.md). Build
 any web UI from those, not from a UI kit.
 
+## Where things stand (updated 23 Dec)
+
+Done and merged on `main`: the `tessera-x402` adapter, M1 (a real Tessera-signed
+x402 payment on testnet), M2 (the MCP server) and, on its PR, the router. Not
+built: the human-approval gate (Rust) and Telegram bot, the demo scripted agent
+and `/news` injection route, `get_budget`, one-command demo, README with hashes,
+video, submission. PROGRESS.md has the table, evidence and decisions D1-D7.
+
 ## Repo map
 
 | Path | State | What it is |
 |---|---|---|
-| `packages/tessera-x402/src/signer.ts` | done | `createTesseraSigner`, `withExpiration`, `verifySignedEntry` |
-| `packages/tessera-x402/src/coordinator.ts` | done | `CoordinatorClient` (`authorize`, `group`), typed errors from 403/503/other |
-| `packages/tessera-x402/test/signer.test.ts` | done, 11 tests | fake coordinator signs with a keypair (an aggregate FROST signature is an ordinary Ed25519 signature) |
-| `demo/policies/*.toml` | done | S1 ceiling 50/tx 100/day, S2 auto 2/tx 5/h 20/day, S3 = ceiling; USDC testnet SAC `CBIELTK6…DAMA` |
-| `packages/router`, `packages/mcp`, `gate/`, `demo/api`, `demo/agent`, `scripts/` | not started | see "Next steps" |
+| `packages/tessera-x402/` | done, 12 tests | `createTesseraSigner`, `withExpiration` (also accepts CAP-71 AddressV2 entries, D6), `verifySignedEntry`, `CoordinatorClient`, typed errors |
+| `packages/mcp/src/pay.ts` | done | `payAndFetch`: probe, read the real 402, `max_price` check, router, optional `askHuman`, pay via `payingFetch(route)`, history |
+| `packages/mcp/src/router.ts` | done (D7) | `loadLimits`, `createRouter().decide()` -> auto / human / refused(reasons); spend windows from history |
+| `packages/mcp/src/server.ts` | done | MCP stdio server: `pay_and_fetch`, `get_history`; route A = `TESSERA_COORDINATOR_URL`, route B = `TESSERA_COORDINATOR_B_URL` (default `http://127.0.0.1:7411`) |
+| `demo/policies/*.toml` | done | S1 ceiling 50/tx 100/day, S2 auto 2/tx 5/h 20/day, S3 = ceiling; USDC testnet SAC `CBIELTK6...DAMA`. `bootstrap.toml` only opens a trustline |
+| `demo/api/` | done (M1) | `server.mjs` (`/report` 0.01, `/dataset` 5; `FACILITATOR_URL`), `facilitator.mjs` (self-hosted, D5), `payee.mjs`, `pay.mjs`, `baseline.mjs` (plain-key control) |
+| `scripts/devnet.sh` | done | `init` (keygen + friendbot), `up demo|bootstrap`, `down`; signers :7401-7403, coordinator A :7410 (S1,S2), B :7411 (S1,S3); state in `./state` (gitignored) |
+| `scripts/testnet-setup.mjs`, `scripts/mcp-smoke.mjs` | done | trustline + buy USDC on the DEX; drive the MCP server over stdio |
+| `gate/` (Rust), `demo/agent`, `/news` route, `get_budget`, compose | **not started** | see "Next steps" |
 
-## How to run what exists
+## Run the stack locally (how M1/M2 were run)
 
-```sh
-npm ci
-npm run typecheck && npm test && npm run build
-```
+Environment that worked: **services in WSL, Node on Windows** (stellar-sdk 17.5
+needs Node >= 22.12; WSL has Node 18, so tests/build/scripts run from Windows
+Node 24, and Windows reaches WSL on `127.0.0.1`).
 
-Two files still need committing from a local clone: `package-lock.json`
-(after `npm install`) and `.github/workflows/ci.yml` (Node 22: install,
-typecheck, test, build). See PROGRESS.md "Known issues".
+1. Binaries in `~/work/ap/bin` (WSL): `tessera`, `tessera-signer` built from
+   Use-Tessera/tessera tag v0.3.0 (`cargo build --release -p tessera-cli -p
+   tessera-signer`), `tessera-coordinator` from tessera-coordinator
+   (`go build ./cmd/tessera-coordinator`). Override with `AP_BIN`.
+2. `scripts/devnet.sh init` once (group account is written to `state/account`),
+   then `scripts/devnet.sh up demo`. **WSL kills background processes when the
+   last session closes**: keep one alive (`wsl.exe bash -c '... up demo && exec
+   sleep infinity'` as a background task).
+3. One-time: `scripts/devnet.sh up bootstrap`, then `node scripts/testnet-setup.mjs 20`
+   (needs `COORD_URL`, `COORD_TOKEN`=`state/token`, `GROUP`=`state/account`), then
+   `up demo` again. This opened the USDC trustline and bought 20 USDC.
+4. Facilitator then API (Windows): `node demo/api/facilitator.mjs`,
+   `FACILITATOR_URL=http://127.0.0.1:4022 node demo/api/server.mjs`.
+5. Pay: `node scripts/mcp-smoke.mjs http://127.0.0.1:4021/report 0.05` with
+   `TESSERA_GROUP`, `TESSERA_COORDINATOR_URL`, `TESSERA_COORDINATOR_TOKEN` set.
+6. Checks: `npm ci && npm run typecheck && npm test && npm run build`.
 
-The cloud workspace that wrote this code **cannot reach Stellar testnet,
-friendbot or facilitators** (network allowlist). Every testnet step runs on
-Samuel's machine.
+The group on this machine is `GCUHIEOWF3PKGCER2BGIHCHITNMZJCONESRLBBF4RB6ZON63PK7LUCSQ`
+(testnet, throwaway). Secrets live in `state/` and `demo/api/state/` (gitignored).
+
+## Traps found so far
+
+- **Public x402.org facilitator rejects Stellar payments** (`fee_exceeds_maximum`,
+  50,000-stroop ceiling); a plain-key control fails too. Use `demo/api/facilitator.mjs`.
+- **RPC returns AddressV2 auth entries**; Tessera v0.3.0 and the coordinator know
+  only legacy Address. The adapter re-issues them as legacy (D6). Upstream fix:
+  V2 support in tessera-policy and the coordinator.
+- **x402 client caps payments at $1 by default**; `server.ts` raises it to $50 so
+  the signers decide.
+- **tsc runs out of memory** on `registerTool` generics; `server.ts` loosens the
+  type on purpose. CI must build `tessera-x402` before typechecking dependents
+  (root scripts do).
+- **Testnet RPC is sometimes very slow** (Node `UND_ERR_CONNECT_TIMEOUT` after
+  10 s while curl takes ~19 s). Retry later; it is not a code fault.
+- Python on Windows: write files as UTF-8 explicitly (a cp1252 write once put an
+  invalid byte in PROGRESS.md).
+- A signer counts spend **when it approves**, so never try route A, then fall
+  back to B; decide the route first (the router does).
 
 ## Next steps, in order
 
-1. **M1, first real payment (Samuel's machine).**
-   1. Bring up a 2-of-3 group with tessera-coordinator's `examples/compose`
-      (or `scripts/testnet-demo.sh`), using `tessera dkg`.
-   2. Fund the group with friendbot, add a USDC trustline, get testnet USDC.
-   3. Run Stellar's [x402 quickstart](https://developers.stellar.org/docs/build/apps/x402/quickstart-guide)
-      server with a public facilitator (Coinbase testnet, or OpenZeppelin
-      Channels with an API key).
-   4. Replace the quickstart client's key signer with `createTesseraSigner`
-      (README snippet), using S2-auto and S1-ceiling policies on the signers.
-   5. Record the tx hash in PROGRESS.md.
-   - If the facilitator rejects the entry, check: the payer is a G-account
-     (fine for the SDK path), the entry's expiry ≤ `max_validity_ledgers`, and
-     that the coordinator has `rpc` set (else pass `latestLedger`).
-2. **`packages/mcp`** (`@modelcontextprotocol/sdk`, stdio): `pay_and_fetch`
-   (`url`, `method`, `body?`, `max_price`, `reason`), `get_budget`,
-   `get_history`. Use `x402Client.registerPolicy` or `onBeforePaymentCreation`
-   to read the 402 requirements, enforce `max_price` and call the router
-   before anything is signed. Mark API responses as untrusted in the tool
-   descriptions.
-3. **`packages/router`**: load the three policies; tessera-wasm `check()`
-   (build `bindings/wasm` with `wasm-pack`, or vendor its pkg output) plus the
-   local spend windows; return `auto | human | refused(reasons)`.
-4. **`gate/` (Rust)**: a `tessera/signer/v1` proxy in front of S3; depends on
-   `tessera-core` and `tessera-policy` by git tag `v0.3.0`; round 1 passes
-   through; round 2 decodes with `tessera-policy` and needs an approval with the
-   same token, payee and network, amount ≤ approved, ≤ 10 min old, unused.
-   Telegram bot by long polling, callbacks only from `OWNER_CHAT_ID`.
-5. **`demo/`**: Express + `@x402/express` with `/report` 0.01, `/dataset` 5,
-   `/news` 0.01 (body carries the prompt injection); a scripted agent for the
-   three scenes; `compose.yaml`; `scripts/setup-testnet.sh` and `demo.sh`.
-6. **Submission**: README with tx hashes for all three scenes, "how to run",
-   honest limits; demo video; DoraHacks BUIDL. Checklist in docs/MVP.md §6.
+1. **Re-run the routed auto payment live** (T1 through the router) once RPC is
+   responsive, and record the tx hash in PROGRESS.md.
+2. **Gate (`gate/`, Rust) + Telegram bot (M3).** A `tessera/signer/v1` proxy in
+   front of S3; depends on `tessera-core`/`tessera-policy` by git tag v0.3.0;
+   round 1 passes through; round 2 decodes with `tessera-policy` and needs an
+   approval with the same token, payee and network, amount <= approved, <= 10
+   min old, unused. Telegram by long polling, callbacks only from
+   `OWNER_CHAT_ID`. **Needs from Samuel:** a bot token (@BotFather) and his
+   chat ID. Approve-first flow: the MCP server's `askHuman` asks Telegram, and
+   only after approval does route B build a fresh entry and sign.
+   Then run S3 behind the gate and route B through it.
+3. **Demo**: `/news` route whose body carries the prompt injection, a scripted
+   agent for the three scenes, `compose.yaml`, `scripts/demo.sh`.
+4. `get_budget` (second in the cut list), `audit verify` in the demo (T8), T5/T9
+   tests with the gate.
+5. **Facilitator**: before submission, either find a public one that works or
+   state plainly that the demo uses a self-hosted facilitator (D5).
+6. **Submission**: README with tx hashes for all three scenes and "how to run",
+   demo video, DoraHacks BUIDL. Checklist in docs/MVP.md section 6.
 
-Cut order if late: web page → MPP → Pause button → `get_budget` → Claude
+Cut order if late: web page -> MPP -> Pause button -> `get_budget` -> Claude
 Desktop (keep the scripted agent). Never cut real x402 payments, the Telegram
 approval, the injection scene, or README honesty.
 
@@ -132,10 +161,11 @@ approval, the injection scene, or README honesty.
 
 ## Open questions
 
-1. Which public facilitator is most reliable on `stellar:testnet` this week?
+1. Which public facilitator works on `stellar:testnet` now? (x402.org does not;
+   OpenZeppelin Channels needs an API key.)
 2. Should S3 also carry its own per-day cap, lower than S1's?
-3. Can tessera-wasm be consumed from npm, or must it be built from the tessera
-   repo at a pinned tag?
+3. ~~Can tessera-wasm be consumed from npm?~~ No (`publish = false`); the router
+   uses a TypeScript pre-check instead (D7).
 
 ## Contacts
 

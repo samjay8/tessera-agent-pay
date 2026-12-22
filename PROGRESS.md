@@ -14,9 +14,9 @@ as the work. Background for a new contributor: [HANDOFF.md](HANDOFF.md).
 | `tessera-x402` adapter + tests | 21 Dec | Done (unit-tested) | 11 tests in `packages/tessera-x402/test` |
 | Signer policies for S1/S2/S3 | 21 Dec | Done | `demo/policies` |
 | UI design: landing page, console, phone approval | 21 Dec | Landing done; console and phone to restyle | `docs/DESIGN.md` |
-| **M1**: first Tessera-signed x402 payment on testnet | 23 Dec | **Done 22 Dec** (self-hosted facilitator; see D5) | [`5a0d7434…7063c`](https://stellar.expert/explorer/testnet/tx/5a0d7434bc9fdea709017aea49576e915fd3f5b7a0eb772e9bae48c75457063c): group `GCUHIEOW…` paid 0.01 USDC, S1+S2, 2 of 3 signers |
-| **M2**: MCP `pay_and_fetch`, Claude buys `/report` | 24 Dec | **Done 22 Dec** (driven over stdio by an MCP client; Claude Desktop config documented, not yet run in the app) | [`996b5a5c…0963`](https://stellar.expert/explorer/testnet/tx/996b5a5c3f2b852b124851c0bd582f686f41b19fc851a6e03cdc9e68076f0963); T1, T2 pass; over-budget call refused by S2 with reasons |
-| Router pre-check + Scene 1 and Scene 3 | 25 Dec | Not started | |
+| **M1**: first Tessera-signed x402 payment on testnet | 23 Dec | **Done 22 Dec** (self-hosted facilitator; see D5) | [`5a0d7434â€¦7063c`](https://stellar.expert/explorer/testnet/tx/5a0d7434bc9fdea709017aea49576e915fd3f5b7a0eb772e9bae48c75457063c): group `GCUHIEOWâ€¦` paid 0.01 USDC, S1+S2, 2 of 3 signers |
+| **M2**: MCP `pay_and_fetch`, Claude buys `/report` | 24 Dec | **Done 22 Dec** (driven over stdio by an MCP client; Claude Desktop config documented, not yet run in the app) | [`996b5a5câ€¦0963`](https://stellar.expert/explorer/testnet/tx/996b5a5c3f2b852b124851c0bd582f686f41b19fc851a6e03cdc9e68076f0963); T1, T2 pass; over-budget call refused by S2 with reasons |
+| Router pre-check + Scene 1 and Scene 3 | 25 Dec | **Router done 23 Dec** (TypeScript, decision D7; 12 tests). Scene 1 verified earlier (M1/M2); Scene 3 refuses locally with S1's reasons. Live re-run of the routed path pending (testnet RPC was timing out on 23 Dec) | `packages/mcp/src/router.ts` |
 | **M3**: Telegram gate, Scene 2 approved from the phone | 26 Dec | Not started | tx hash goes here |
 | `get_history`, `get_budget`, one-command demo, tests | 27 Dec | Not started | |
 | README with hashes, demo video, feature freeze 22:00 | 28 Dec | Not started | |
@@ -26,13 +26,13 @@ as the work. Background for a new contributor: [HANDOFF.md](HANDOFF.md).
 
 | # | Test | Status |
 |---|---|---|
-| T1 | Auto payment for `/report` | Not run |
-| T2 | Refused above `max_price` before signing | Not run |
-| T3 | Human route approved on Telegram | Not run |
-| T4 | Human route denied, no session | Not run |
+| T1 | Auto payment for `/report` | **Pass** (22 Dec, before the router; re-run through the router pending) |
+| T2 | Refused above `max_price` before signing | **Pass** (unit + live) |
+| T3 | Human route approved on Telegram | Router sends it to `human`; approval path unit-tested with a fake `askHuman`; **gate and Telegram not built** |
+| T4 | Human route denied, no session | Unit-tested (denial runs no signing); live needs the gate |
 | T5 | Expired or reused approval refused by the gate | Not run |
-| T6 | 100 USDC to unknown payee refused | Not run |
-| T7 | Sixth 1-USDC call in an hour goes to human | Not run |
+| T6 | 100 USDC to unknown payee refused | **Pass** locally (router, with S1's reasons); signer-level refusal shown for a 5 USDC ask on route A |
+| T7 | Sixth 1-USDC call in an hour goes to human | **Pass** (unit test with seeded spend) |
 | T8 | Tampered audit line fails `audit verify` | Not run |
 | T9 | Telegram callback from another chat ignored | Not run |
 
@@ -80,6 +80,17 @@ as the work. Background for a new contributor: [HANDOFF.md](HANDOFF.md).
   replay. Proper fix is upstream V2 support in tessera-policy and the
   coordinator.
 
+- **D7 (23 Dec): router pre-check is TypeScript, not tessera-wasm.** The
+  planned `check()` needs `wasm-pack`/`wasm-bindgen`, which are not installed,
+  and `tessera-wasm` is not on npm (`publish = false`). The router instead reads
+  the `[[token]]` limits (per_transaction, per_hour, per_day, destinations)
+  from the three policy files and keeps S1/S2/S3 spend windows from the
+  history file (S1 sees every payment, S2 auto only, S3 human only). The
+  signers still enforce everything; the router only picks the route and
+  explains refusals early. Cost: it does not decode XDR, so it trusts the 402
+  challenge's amount/asset/payee. Upgrade path: build `bindings/wasm` at
+  tag v0.3.0 and call `check()` on the real entry.
+
 ## Known issues and risks
 
 - Only the Auto route (coordinator A) has run on testnet; the human route,
@@ -89,6 +100,18 @@ as the work. Background for a new contributor: [HANDOFF.md](HANDOFF.md).
   build a fresh entry.
 
 ## Log
+
+- **2026-12-23**: router (`packages/mcp/src/router.ts`) wired into `pay_and_fetch`:
+  `auto` / `human` / `refused(reasons)`. The human route needs `askHuman`
+  (the gate, not built); without it the call returns `needs_approval`.
+  Testnet RPC timed out from this machine most of the day, so the live re-run
+  of the routed auto payment is pending.
+
+
+- **2026-12-22**: lockfile + CI (PR #1). M1 (PR #2): first Tessera-signed x402
+  payment, tx `5a0d7434â€¦7063c`; found the public facilitator fee ceiling (D5)
+  and the AddressV2 entries (D6). M2 (PR #3): MCP `pay_and_fetch` and
+  `get_history`, tx `996b5a5câ€¦0963`.
 
 - **2026-12-21 (afternoon)**: UI designed on a design canvas (landing page in the final mosaic look; console and phone approval in an earlier look). Tokens and rules written to docs/DESIGN.md.
 
