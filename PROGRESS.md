@@ -14,7 +14,7 @@ as the work. Background for a new contributor: [HANDOFF.md](HANDOFF.md).
 | `tessera-x402` adapter + tests | 21 Dec | Done (unit-tested) | 11 tests in `packages/tessera-x402/test` |
 | Signer policies for S1/S2/S3 | 21 Dec | Done | `demo/policies` |
 | UI design: landing page, console, phone approval | 21 Dec | Landing done; console and phone to restyle | `docs/DESIGN.md` |
-| **M1**: first Tessera-signed x402 payment on testnet via a public facilitator | 23 Dec | Not started | tx hash goes here |
+| **M1**: first Tessera-signed x402 payment on testnet | 23 Dec | **Done 22 Dec** (self-hosted facilitator; see D5) | [`5a0d7434…7063c`](https://stellar.expert/explorer/testnet/tx/5a0d7434bc9fdea709017aea49576e915fd3f5b7a0eb772e9bae48c75457063c): group `GCUHIEOW…` paid 0.01 USDC, S1+S2, 2 of 3 signers |
 | **M2**: MCP `pay_and_fetch`, Claude buys `/report` | 24 Dec | Not started | |
 | Router pre-check + Scene 1 and Scene 3 | 25 Dec | Not started | |
 | **M3**: Telegram gate, Scene 2 approved from the phone | 26 Dec | Not started | tx hash goes here |
@@ -64,15 +64,26 @@ as the work. Background for a new contributor: [HANDOFF.md](HANDOFF.md).
   picks the first `threshold` signers to answer, so routes are separate
   coordinator configs (A: S1+S2, B: S1+S3), with no coordinator changes.
 
+- **D5 (22 Dec): self-hosted facilitator for now.** The public
+  `x402.org/facilitator` lists `exact` on `stellar:testnet` but rejects every
+  payment with `invalid_exact_stellar_payload_fee_exceeds_maximum` (its 50,000
+  stroop ceiling is below current testnet resource fees). A control payment
+  with a plain Ed25519 key fails the same way, so it is not Tessera. `demo/api/
+  facilitator.mjs` runs the same `@x402/stellar` facilitator with a higher
+  ceiling and a throwaway fee payer. Revisit with OpenZeppelin Channels or a
+  fixed public facilitator before submission.
+- **D6 (22 Dec): accept CAP-71 `AddressV2` entries, sign as legacy.** Current
+  RPC simulation returns `sorobanCredentialsAddressV2`; Tessera v0.3.0 and the
+  coordinator only know legacy `Address` credentials. The adapter re-issues the
+  entry as legacy (same fields), which the network accepts. The signed preimage
+  is then not address-bound; nonce uniqueness per address still prevents
+  replay. Proper fix is upstream V2 support in tessera-policy and the
+  coordinator.
+
 ## Known issues and risks
 
-- **CI workflow not committed yet.** The GitHub connector used to push cannot
-  write `.github/workflows/`. Add `.github/workflows/ci.yml` from a local clone
-  (Node 22: `npm install`, `npm run typecheck`, `npm test`, `npm run build`).
-- **No `package-lock.json` committed** (too large for the connector's push).
-  Run `npm install` and commit the lockfile from a local clone.
-
-- Not yet run against a real facilitator (workspace has no testnet access).
+- Only the Auto route (coordinator A) has run on testnet; the human route,
+  router and MCP tool are not built.
 - tessera-wasm `check()` assumes zero spend; the router must add spend windows.
 - x402 entries can expire in ~60 s; the human route must approve first, then
   build a fresh entry.
