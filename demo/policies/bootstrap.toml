@@ -1,0 +1,8 @@
+# One-off policy used ONLY by `scripts/devnet.sh up bootstrap`, so the group can
+# open its USDC trustline. Never used while the agent is running.
+network = "testnet"
+max_fee = 100000
+max_validity = 900
+
+[operations]
+allow = ["change_trust"]
