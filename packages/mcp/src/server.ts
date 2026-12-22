@@ -5,7 +5,9 @@ import { z } from "zod";
 import { x402Client, wrapFetchWithPayment } from "@x402/fetch";
 import { ExactStellarScheme } from "@x402/stellar/exact/client";
 import { createTesseraSigner } from "@tessera-agent-pay/tessera-x402";
-import { payAndFetch } from "./pay.js";
+import { fileURLToPath } from "node:url";
+import { payAndFetch, unitsToUsdc } from "./pay.js";
+import { createRouter, loadLimits, spendFromHistory } from "./router.js";
 import { createHistory } from "./history.js";
 
 function env(name: string): string {
@@ -18,15 +20,33 @@ function env(name: string): string {
 }
 
 const history = createHistory(process.env.AGENT_PAY_HISTORY ?? "state/history.jsonl");
-const signer = createTesseraSigner({
-  address: env("TESSERA_GROUP"),
-  coordinator: { url: env("TESSERA_COORDINATOR_URL"), token: process.env.TESSERA_COORDINATOR_TOKEN },
+const group = env("TESSERA_GROUP");
+const token = process.env.TESSERA_COORDINATOR_TOKEN;
+const USDC_SAC = process.env.AGENT_PAY_ASSET ?? "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA";
+
+/** A fetch that pays 402s through one coordinator (route A: S1+S2, route B: S1+S3). */
+function payingFetchVia(url: string): typeof globalThis.fetch {
+  const signer = createTesseraSigner({ address: group, coordinator: { url, token } });
+  const client = new x402Client().register("stellar:testnet", new ExactStellarScheme(signer));
+  // The x402 client defaults to a $1 cap per payment. The wallet's real limits are the
+  // signers' policies, so lift the client cap to the S1 hard ceiling and let them decide.
+  client.setSpendControls({ maxAmountPerPayment: "$50" });
+  return wrapFetchWithPayment(globalThis.fetch, client);
+}
+const routes = {
+  auto: payingFetchVia(env("TESSERA_COORDINATOR_URL")),
+  human: payingFetchVia(process.env.TESSERA_COORDINATOR_B_URL ?? "http://127.0.0.1:7411"),
+};
+
+const policyDir = process.env.AGENT_PAY_POLICIES ?? fileURLToPath(new URL("../../../demo/policies/", import.meta.url));
+const router = createRouter({
+  s1: loadLimits("S1 ceiling", `${policyDir}/s1-ceiling.toml`, USDC_SAC),
+  s2: loadLimits("S2 auto budget", `${policyDir}/s2-auto.toml`, USDC_SAC),
+  s3: loadLimits("S3 human", `${policyDir}/s3-human.toml`, USDC_SAC),
+  spend: () => spendFromHistory(history.all()),
+  fmt: unitsToUsdc,
 });
-const client = new x402Client().register("stellar:testnet", new ExactStellarScheme(signer));
-// The x402 client defaults to a $1 cap per payment. The wallet's real limits are the
-// signers' policies, so lift the client cap to the S1 hard ceiling and let them decide.
-client.setSpendControls({ maxAmountPerPayment: "$50" });
-const deps = { fetch: globalThis.fetch, payingFetch: wrapFetchWithPayment(globalThis.fetch, client), history };
+const deps = { fetch: globalThis.fetch, payingFetch: (r: "auto" | "human") => routes[r], router, history };
 
 // The SDK's generic inference over zod shapes is too deep for tsc; the shapes are
 // validated at runtime by the SDK, and the argument types are restated here.

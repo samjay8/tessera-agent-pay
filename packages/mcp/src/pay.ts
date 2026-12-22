@@ -1,5 +1,6 @@
 import { PolicyRefusedError, SignersUnavailableError, formatRefusals } from "@tessera-agent-pay/tessera-x402";
 import type { History, HistoryEntry } from "./history.js";
+import type { Router } from "./router.js";
 
 const USDC_DECIMALS = 7n;
 
@@ -15,15 +16,22 @@ export interface PayRequest {
 
 export type PayResult =
   | { outcome: "free"; status: number; body: string; truncated: boolean }
-  | { outcome: "paid"; status: number; body: string; truncated: boolean; paid: string; txHash?: string; payee?: string; route: "auto" }
-  | { outcome: "refused"; stage: "price" | "policy" | "unsupported" | "unavailable"; reasons: string[] }
+  | { outcome: "paid"; status: number; body: string; truncated: boolean; paid: string; txHash?: string; payee?: string; route: "auto" | "human" }
+  | { outcome: "refused"; stage: "price" | "policy" | "unsupported" | "unavailable" | "needs_approval"; reasons: string[] }
   | { outcome: "error"; message: string };
 
 export interface PayDeps {
   /** Plain fetch, used to read the 402 challenge without paying. */
   fetch: typeof globalThis.fetch;
-  /** Fetch that answers a 402 by paying through the Tessera group. */
-  payingFetch: typeof globalThis.fetch;
+  /** Fetch that answers a 402 by paying through the Tessera group, per route. */
+  payingFetch: (route: "auto" | "human") => typeof globalThis.fetch;
+  /** Picks the route before signing; without it everything goes on the auto route. */
+  router?: Router;
+  /**
+   * Human route: asks the owner first (Telegram). Resolves when approved, rejects
+   * (with a reason) when denied or expired. Without it the human route is unavailable.
+   */
+  askHuman?: (ask: { url: string; amount: string; payee: string; reason: string }) => Promise<void>;
   history: History;
   maxBodyBytes?: number;
 }
@@ -102,7 +110,30 @@ export async function payAndFetch(deps: PayDeps, req: PayRequest): Promise<PayRe
       return { outcome: "refused", stage: "price", reasons };
     }
 
-    const res = await deps.payingFetch(req.url, init);
+    let route: "auto" | "human" = "auto";
+    if (deps.router) {
+      const d = deps.router.decide(price, accept.asset, accept.payTo);
+      if (d.route === "refused") {
+        record({ outcome: "refused", stage: "policy", reasons: d.reasons, amount: unitsToUsdc(price), payee: accept.payTo });
+        return { outcome: "refused", stage: "policy", reasons: d.reasons };
+      }
+      route = d.route;
+    }
+    if (route === "human") {
+      if (!deps.askHuman) {
+        const reasons = ["this payment is over the auto budget and needs the owner's approval, which is not set up"];
+        record({ outcome: "refused", stage: "needs_approval", reasons, amount: unitsToUsdc(price), payee: accept.payTo });
+        return { outcome: "refused", stage: "needs_approval", reasons };
+      }
+      try {
+        await deps.askHuman({ url: req.url, amount: unitsToUsdc(price), payee: accept.payTo, reason: req.reason });
+      } catch (e) {
+        const reasons = [`owner did not approve: ${(e as Error).message}`];
+        record({ outcome: "refused", stage: "needs_approval", reasons, amount: unitsToUsdc(price), payee: accept.payTo });
+        return { outcome: "refused", stage: "needs_approval", reasons };
+      }
+    }
+    const res = await deps.payingFetch(route)(req.url, init);
     if (res.status === 402) {
       const reasons = [`payment was not accepted by the API (HTTP 402)`];
       record({ outcome: "refused", stage: "unavailable", reasons, amount: unitsToUsdc(price), payee: accept.payTo });
@@ -114,8 +145,8 @@ export async function payAndFetch(deps: PayDeps, req: PayRequest): Promise<PayRe
     if (pr) {
       try { txHash = (JSON.parse(Buffer.from(pr, "base64").toString("utf8")) as { transaction?: string }).transaction; } catch { /* header is informational */ }
     }
-    record({ outcome: "paid", status: res.status, amount: unitsToUsdc(price), payee: accept.payTo, route: "auto", ...(txHash ? { txHash } : {}) });
-    return { outcome: "paid", status: res.status, body, truncated, paid: unitsToUsdc(price), ...(txHash ? { txHash } : {}), payee: accept.payTo, route: "auto" };
+    record({ outcome: "paid", status: res.status, amount: unitsToUsdc(price), payee: accept.payTo, route, ...(txHash ? { txHash } : {}) });
+    return { outcome: "paid", status: res.status, body, truncated, paid: unitsToUsdc(price), ...(txHash ? { txHash } : {}), payee: accept.payTo, route };
   } catch (e) {
     const refused = findError(e, PolicyRefusedError);
     if (refused) {

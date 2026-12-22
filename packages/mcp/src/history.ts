@@ -19,22 +19,25 @@ export interface HistoryEntry {
 export interface History {
   add(e: HistoryEntry): void;
   last(n: number): HistoryEntry[];
+  /** Oldest first. */
+  all(): HistoryEntry[];
 }
 
 /** Append-only JSON lines; `file` undefined keeps it in memory (tests). */
 export function createHistory(file?: string): History {
   const mem: HistoryEntry[] = [];
   if (file) mkdirSync(dirname(file), { recursive: true });
+  const load = () => file && existsSync(file)
+    ? readFileSync(file, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as HistoryEntry)
+    : mem;
   return {
+    all: load,
     add(e) {
       mem.push(e);
       if (file) appendFileSync(file, JSON.stringify(e) + "\n");
     },
     last(n) {
-      const all = file && existsSync(file)
-        ? readFileSync(file, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as HistoryEntry)
-        : mem;
-      return all.slice(-n).reverse();
+      return load().slice(-n).reverse();
     },
   };
 }
