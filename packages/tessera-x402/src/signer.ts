@@ -149,12 +149,15 @@ function readSignature(sig: xdr.ScVal): { publicKey: Uint8Array; signature: Uint
 
 function addressCredentials(entry: xdr.SorobanAuthorizationEntry): xdr.SorobanAddressCredentials {
   const creds = entry.credentials;
-  // Tessera signers sign plain address credentials only (see tessera-wasm's
-  // `check`, which refuses source-account credentials the same way).
-  if (creds.type !== "sorobanCredentialsAddress") {
-    throw new TesseraError(`unsupported credentials type ${creds.type}`);
-  }
-  return creds.address;
+  // Tessera signers sign legacy address credentials only (see tessera-wasm's
+  // `check`, which refuses source-account credentials the same way). Current
+  // Stellar RPC simulation returns CAP-71 `AddressV2` entries, which carry the
+  // same fields; `withExpiration` re-issues them as legacy credentials, which
+  // the network still accepts. The signed payload is then the legacy preimage,
+  // not the address-bound one: nonce uniqueness per address still prevents replay.
+  if (creds.type === "sorobanCredentialsAddress") return creds.address;
+  if (creds.type === "sorobanCredentialsAddressV2") return creds.addressV2;
+  throw new TesseraError(`unsupported credentials type ${creds.type}`);
 }
 
 /** Same entry (after the expiry is set) → same key, so a retried request never spends twice. */

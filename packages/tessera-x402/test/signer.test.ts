@@ -195,6 +195,19 @@ describe("withExpiration", () => {
     expect(() => withExpiration(transferEntry(other), group.publicKey(), 10)).toThrow(/not the group/);
   });
 
+  it("re-issues a CAP-71 AddressV2 entry (what current RPC simulation returns) as legacy address credentials", () => {
+    const legacy = transferEntry();
+    const v2 = new xdr.SorobanAuthorizationEntry({
+      credentials: xdr.SorobanCredentials.sorobanCredentialsAddressV2(
+        (legacy.credentials as { address: xdr.SorobanAddressCredentials }).address,
+      ),
+      rootInvocation: legacy.rootInvocation,
+    });
+    const out = withExpiration(v2, group.publicKey(), 10);
+    expect(out.credentials.type).toBe("sorobanCredentialsAddress");
+    expect(out.toXdr("base64")).toBe(withExpiration(legacy, group.publicKey(), 10).toXdr("base64"));
+  });
+
   it("leaves the original entry untouched", () => {
     const entry = transferEntry();
     const before = entry.toXdr("base64");
