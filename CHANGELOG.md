@@ -8,6 +8,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- `demo/agent`: a scripted agent for the three demo scenes, driving the MCP server
+  over stdio. `demo/api` gains `/news` (a paid route whose body carries a prompt
+  injection) and the attacker's `/vip-feed` (100 USDC).
 - `gate/` (Rust, `tessera-gate`): a human-approval gate in front of one Tessera
   signer. It releases a signature share over a Soroban authorization entry only
   for a payment the owner approved on Telegram (same token, payee and network,

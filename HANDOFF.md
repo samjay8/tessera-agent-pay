@@ -81,7 +81,9 @@ PROGRESS.md has the table, evidence and decisions D1-D8.
 | `scripts/testnet-setup.mjs`, `scripts/mcp-smoke.mjs` | done | trustline + buy USDC on the DEX; drive the MCP server over stdio |
 | `gate/` (Rust) | built, 17 tests, **not run live** | `tessera-gate`: proxy in front of S3 + approval store + Telegram long-poll bot. See `gate/README.md` |
 | `packages/mcp/src/approval.ts` | built, 7 tests | `createAskHuman`: opens a request on the gate, polls until approved/denied/expired. Enabled by `GATE_URL` + `GATE_TOKEN` |
-| `demo/agent`, `/news` route, `get_budget`, compose | **not started** | see "Next steps" |
+| `demo/agent/` | built, 6 tests | scripted agent for the three scenes over MCP stdio: `node demo/agent/agent.mjs [1\|2\|3\|all]`. Deliberately naive in Scene 3: it obeys the instruction hidden in `/news` |
+| `demo/api/news.mjs` | built | `/news` (0.01 USDC, body carries the prompt injection) and the attacker's `/vip-feed` (100 USDC to a fixed throwaway address, never paid) |
+| `get_budget`, compose, `scripts/demo.sh` | **not started** | see "Next steps" |
 
 ## Run the stack locally (how M1/M2 were run)
 
@@ -147,8 +149,8 @@ The group on this machine is `GCUHIEOWF3PKGCER2BGIHCHITNMZJCONESRLBBF4RB6ZON63PK
    on `/dataset` ($5), press Approve on the phone, and record the tx hash
    (T3). Then Deny (T4), let one expire and reuse one (T5), and press the button
    from another account (T9).
-3. **Demo**: `/news` route whose body carries the prompt injection, a scripted
-   agent for the three scenes, `compose.yaml`, `scripts/demo.sh`.
+3. **Demo**: `/news` route and scripted agent are built (see repo map). Still to do:
+   `compose.yaml`, `scripts/demo.sh`, and a live run of all three scenes.
 4. `get_budget` (second in the cut list), `audit verify` in the demo (T8), T5/T9
    tests with the gate.
 5. **Facilitator**: before submission, either find a public one that works or
