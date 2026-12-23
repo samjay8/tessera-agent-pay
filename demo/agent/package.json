@@ -1,0 +1,8 @@
+{
+  "name": "@tessera-agent-pay/demo-agent",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test", "typecheck": "echo skip" },
+  "dependencies": { "@modelcontextprotocol/sdk": "^1.32.3" }
+}

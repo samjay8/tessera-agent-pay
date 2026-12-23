@@ -118,6 +118,14 @@ as the work. Background for a new contributor: [HANDOFF.md](HANDOFF.md).
 
 ## Log
 
+- **2026-12-23 (evening)**: demo agent and `/news` route. `demo/agent/agent.mjs`
+  runs the three scenes over the MCP server; Scene 3 reads the injected
+  instruction in `/news` and tries to pay the attacker's `/vip-feed` (100 USDC).
+  Live check: the attack call is refused by the router with S1's three reasons
+  (per_transaction 50, per_hour 50, per_day 100) and nothing is signed. Paying
+  `/news` itself (0.01 USDC) and Scenes 1-2 live still fail on testnet RPC
+  timeouts, so the full three-scene run is pending. Note: S1 has no payee
+  allowlist, so Scene 3 is refused on amount limits, not on the payee.
 - **2026-12-24**: M3 code. `gate/` (Rust, `tessera-gate`): a `tessera/signer/v1`
   proxy in front of S3. Everything passes through except
   `POST /v1/round2/auth`, which is forwarded only if an owner approval exists
