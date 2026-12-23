@@ -7,6 +7,8 @@
 #   scripts/devnet.sh down             stop everything this script started
 #
 # Needs tessera, tessera-signer, tessera-coordinator on PATH (or in $AP_BIN).
+# GATE=1 also needs tessera-gate, TELEGRAM_BOT_TOKEN and OWNER_CHAT_ID: S3 then sits behind the
+# approval gate (:7423) and the human route needs the owner to press Approve in Telegram.
 # State lives in ./state (gitignored): shares, signer state, audit logs, tokens.
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
@@ -59,20 +61,30 @@ rpc = "https://soroban-testnet.stellar.org"
 audit_log = "$S/audit-$1.jsonl"
 api_token_env = "TESSERA_API_TOKEN"
 [[signer]]
-url = "http://127.0.0.1:740$3"
+url = "http://127.0.0.1:$3"
 token_env = "TESSERA_TOKEN"
 [[signer]]
-url = "http://127.0.0.1:740$4"
+url = "http://127.0.0.1:$4"
 token_env = "TESSERA_TOKEN"
 CFG
     nohup tessera-coordinator serve --config "$S/coordinator-$1.toml" >"$S/coordinator-$1.log" 2>&1 </dev/null &
     echo $! >>"$S/pids"
   }
   sleep 1
-  coord a 7410 1 2
-  coord b 7411 1 3
+  S3=7403
+  if [ "${GATE:-}" = 1 ]; then
+    # Human-approval gate in front of S3: coordinator B talks to the gate, the gate to S3.
+    : "${TELEGRAM_BOT_TOKEN:?GATE=1 needs TELEGRAM_BOT_TOKEN}" "${OWNER_CHAT_ID:?GATE=1 needs OWNER_CHAT_ID}"
+    [ -f "$S/gate-token" ] || { umask 077; echo "gate-$RANDOM$RANDOM$RANDOM" >"$S/gate-token"; }
+    GATE_TOKEN=$(cat "$S/gate-token") GATE_UPSTREAM=http://127.0.0.1:7403 GATE_LISTEN=127.0.0.1:7423 \
+      nohup tessera-gate >"$S/gate.log" 2>&1 </dev/null &
+    echo $! >>"$S/pids"
+    S3=7423
+  fi
+  coord a 7410 7401 7402
+  coord b 7411 7401 $S3
   sleep 2
-  echo "up ($set_): coordinator A :7410 (S1,S2), B :7411 (S1,S3)"
+  echo "up ($set_): coordinator A :7410 (S1,S2), B :7411 (S1,S3${GATE:+ via gate :7423})"
   ;;
 down)
   [ -s "$S/pids" ] && xargs -r kill <"$S/pids" 2>/dev/null || true

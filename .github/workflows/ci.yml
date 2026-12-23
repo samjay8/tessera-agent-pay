@@ -21,3 +21,19 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+  gate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: gate
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            gate/target
+          key: gate-${{ hashFiles('gate/Cargo.lock') }}
+      - run: cargo test --locked
+      - run: cargo clippy --locked --all-targets -- -D warnings

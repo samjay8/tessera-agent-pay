@@ -8,6 +8,16 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- `gate/` (Rust, `tessera-gate`): a human-approval gate in front of one Tessera
+  signer. It releases a signature share over a Soroban authorization entry only
+  for a payment the owner approved on Telegram (same token, payee and network,
+  amount up to the approved one, single use, 10-minute window), refuses
+  whole-transaction signing, and caps pending requests. Telegram by long polling;
+  only the owner's button press counts.
+- `@tessera-agent-pay/mcp`: `createAskHuman` opens an approval request on the
+  gate and waits for the answer; enabled with `GATE_URL` and `GATE_TOKEN`.
+- `scripts/devnet.sh`: `GATE=1` puts S3 behind the gate. CI runs the gate's tests
+  and clippy.
 - `@tessera-agent-pay/tessera-x402`: a `ClientStellarSigner` for
   `@x402/stellar`'s exact scheme whose key is a Tessera group. Its
   `authorizeEntry` override sets the expiry x402 asks for, sends the Soroban

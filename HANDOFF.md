@@ -58,10 +58,14 @@ any web UI from those, not from a UI kit.
 ## Where things stand (updated 23 Dec)
 
 Done and merged on `main`: the `tessera-x402` adapter, M1 (a real Tessera-signed
-x402 payment on testnet), M2 (the MCP server) and, on its PR, the router. Not
-built: the human-approval gate (Rust) and Telegram bot, the demo scripted agent
-and `/news` injection route, `get_budget`, one-command demo, README with hashes,
-video, submission. PROGRESS.md has the table, evidence and decisions D1-D7.
+x402 payment on testnet), M2 (the MCP server) and the router. **Built on the
+`m3/gate` branch (24 Dec): the human-approval gate (`gate/`, Rust), the Telegram
+bot inside it, and the MCP `askHuman` wiring.** All of it is tested against a
+fake signer and a fake Telegram server (17 Rust tests, 7 TS tests), but **never run
+live**: that needs a bot token and chat ID from Samuel, and the testnet RPC
+has been slow. Not built: the demo scripted agent and `/news` injection route,
+`get_budget`, one-command demo, README with hashes, video, submission.
+PROGRESS.md has the table, evidence and decisions D1-D8.
 
 ## Repo map
 
@@ -75,7 +79,9 @@ video, submission. PROGRESS.md has the table, evidence and decisions D1-D7.
 | `demo/api/` | done (M1) | `server.mjs` (`/report` 0.01, `/dataset` 5; `FACILITATOR_URL`), `facilitator.mjs` (self-hosted, D5), `payee.mjs`, `pay.mjs`, `baseline.mjs` (plain-key control) |
 | `scripts/devnet.sh` | done | `init` (keygen + friendbot), `up demo|bootstrap`, `down`; signers :7401-7403, coordinator A :7410 (S1,S2), B :7411 (S1,S3); state in `./state` (gitignored) |
 | `scripts/testnet-setup.mjs`, `scripts/mcp-smoke.mjs` | done | trustline + buy USDC on the DEX; drive the MCP server over stdio |
-| `gate/` (Rust), `demo/agent`, `/news` route, `get_budget`, compose | **not started** | see "Next steps" |
+| `gate/` (Rust) | built, 17 tests, **not run live** | `tessera-gate`: proxy in front of S3 + approval store + Telegram long-poll bot. See `gate/README.md` |
+| `packages/mcp/src/approval.ts` | built, 7 tests | `createAskHuman`: opens a request on the gate, polls until approved/denied/expired. Enabled by `GATE_URL` + `GATE_TOKEN` |
+| `demo/agent`, `/news` route, `get_budget`, compose | **not started** | see "Next steps" |
 
 ## Run the stack locally (how M1/M2 were run)
 
@@ -119,6 +125,12 @@ The group on this machine is `GCUHIEOWF3PKGCER2BGIHCHITNMZJCONESRLBBF4RB6ZON63PK
   10 s while curl takes ~19 s). Retry later; it is not a code fault.
 - Python on Windows: write files as UTF-8 explicitly (a cp1252 write once put an
   invalid byte in PROGRESS.md).
+- **The gate is the only thing that makes S3 "human".** S3's own policy is the
+  same ceiling as S1; without the gate in front of it, route B would sign with
+  no approval. `scripts/devnet.sh` only puts the gate in front when `GATE=1`.
+- The gate **refuses whole-transaction signing** (`/v1/round2`) and any entry that
+  is not one token transfer to one payee; it releases a share for `/v1/round2/auth`
+  only. Approvals live in memory: a gate restart forgets them (fails closed).
 - A signer counts spend **when it approves**, so never try route A, then fall
   back to B; decide the route first (the router does).
 
@@ -126,15 +138,15 @@ The group on this machine is `GCUHIEOWF3PKGCER2BGIHCHITNMZJCONESRLBBF4RB6ZON63PK
 
 1. **Re-run the routed auto payment live** (T1 through the router) once RPC is
    responsive, and record the tx hash in PROGRESS.md.
-2. **Gate (`gate/`, Rust) + Telegram bot (M3).** A `tessera/signer/v1` proxy in
-   front of S3; depends on `tessera-core`/`tessera-policy` by git tag v0.3.0;
-   round 1 passes through; round 2 decodes with `tessera-policy` and needs an
-   approval with the same token, payee and network, amount <= approved, <= 10
-   min old, unused. Telegram by long polling, callbacks only from
-   `OWNER_CHAT_ID`. **Needs from Samuel:** a bot token (@BotFather) and his
-   chat ID. Approve-first flow: the MCP server's `askHuman` asks Telegram, and
-   only after approval does route B build a fresh entry and sign.
-   Then run S3 behind the gate and route B through it.
+2. **Run the gate live (M3).** The code is done (see `gate/README.md`).
+   **Needs from Samuel:** a bot token (@BotFather) and his Telegram user ID.
+   Then: build `tessera-gate` (`cd gate && cargo build --release`, copy to
+   `~/work/ap/bin`), start the stack with `GATE=1 TELEGRAM_BOT_TOKEN=... OWNER_CHAT_ID=...
+   scripts/devnet.sh up demo`, set `GATE_URL=http://127.0.0.1:7423` and
+   `GATE_TOKEN=$(cat state/gate-token)` for the MCP server, call `pay_and_fetch`
+   on `/dataset` ($5), press Approve on the phone, and record the tx hash
+   (T3). Then Deny (T4), let one expire and reuse one (T5), and press the button
+   from another account (T9).
 3. **Demo**: `/news` route whose body carries the prompt injection, a scripted
    agent for the three scenes, `compose.yaml`, `scripts/demo.sh`.
 4. `get_budget` (second in the cut list), `audit verify` in the demo (T8), T5/T9

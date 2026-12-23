@@ -31,7 +31,7 @@ export interface PayDeps {
    * Human route: asks the owner first (Telegram). Resolves when approved, rejects
    * (with a reason) when denied or expired. Without it the human route is unavailable.
    */
-  askHuman?: (ask: { url: string; amount: string; payee: string; reason: string }) => Promise<void>;
+  askHuman?: (ask: { url: string; amount: string; asset: string; payee: string; reason: string }) => Promise<void>;
   history: History;
   maxBodyBytes?: number;
 }
@@ -126,7 +126,7 @@ export async function payAndFetch(deps: PayDeps, req: PayRequest): Promise<PayRe
         return { outcome: "refused", stage: "needs_approval", reasons };
       }
       try {
-        await deps.askHuman({ url: req.url, amount: unitsToUsdc(price), payee: accept.payTo, reason: req.reason });
+        await deps.askHuman({ url: req.url, amount: unitsToUsdc(price), asset: accept.asset, payee: accept.payTo, reason: req.reason });
       } catch (e) {
         const reasons = [`owner did not approve: ${(e as Error).message}`];
         record({ outcome: "refused", stage: "needs_approval", reasons, amount: unitsToUsdc(price), payee: accept.payTo });
