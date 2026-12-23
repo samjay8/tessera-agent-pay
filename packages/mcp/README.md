@@ -19,6 +19,8 @@ Environment:
 | `TESSERA_GROUP` | The group account (G…) |
 | `TESSERA_COORDINATOR_URL` | Coordinator for the route, e.g. `http://127.0.0.1:7410` |
 | `TESSERA_COORDINATOR_TOKEN` | Bearer token, if the coordinator needs one |
+| `TESSERA_COORDINATOR_B_URL` | Coordinator for the human route (S1+S3), default `http://127.0.0.1:7411` |
+| `GATE_URL`, `GATE_TOKEN` | The approval gate's admin API (default port 7423) and its bearer token. Without both, payments over the auto budget are refused as `needs_approval` |
 | `AGENT_PAY_HISTORY` | History file, default `state/history.jsonl` |
 
 Claude Desktop (`claude_desktop_config.json`):

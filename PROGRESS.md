@@ -17,7 +17,7 @@ as the work. Background for a new contributor: [HANDOFF.md](HANDOFF.md).
 | **M1**: first Tessera-signed x402 payment on testnet | 23 Dec | **Done 22 Dec** (self-hosted facilitator; see D5) | [`5a0d7434…7063c`](https://stellar.expert/explorer/testnet/tx/5a0d7434bc9fdea709017aea49576e915fd3f5b7a0eb772e9bae48c75457063c): group `GCUHIEOW…` paid 0.01 USDC, S1+S2, 2 of 3 signers |
 | **M2**: MCP `pay_and_fetch`, Claude buys `/report` | 24 Dec | **Done 22 Dec** (driven over stdio by an MCP client; Claude Desktop config documented, not yet run in the app) | [`996b5a5c…0963`](https://stellar.expert/explorer/testnet/tx/996b5a5c3f2b852b124851c0bd582f686f41b19fc851a6e03cdc9e68076f0963); T1, T2 pass; over-budget call refused by S2 with reasons |
 | Router pre-check + Scene 1 and Scene 3 | 25 Dec | **Router done 23 Dec** (TypeScript, decision D7; 12 tests). Scene 1 verified earlier (M1/M2); Scene 3 refuses locally with S1's reasons. Live re-run of the routed path pending (testnet RPC was timing out on 23 Dec) | `packages/mcp/src/router.ts` |
-| **M3**: Telegram gate, Scene 2 approved from the phone | 26 Dec | Not started | tx hash goes here |
+| **M3**: Telegram gate, Scene 2 approved from the phone | 26 Dec | **Code done 24 Dec** (`gate/`, 17 tests against a fake signer and fake Telegram; MCP `askHuman` wired, 7 tests). **Not run live**: needs bot token + chat ID | tx hash goes here |
 | `get_history`, `get_budget`, one-command demo, tests | 27 Dec | Not started | |
 | README with hashes, demo video, feature freeze 22:00 | 28 Dec | Not started | |
 | Submitted on DoraHacks | 29 Dec | Not started | BUIDL link |
@@ -28,13 +28,13 @@ as the work. Background for a new contributor: [HANDOFF.md](HANDOFF.md).
 |---|---|---|
 | T1 | Auto payment for `/report` | **Pass** (22 Dec, before the router; re-run through the router pending) |
 | T2 | Refused above `max_price` before signing | **Pass** (unit + live) |
-| T3 | Human route approved on Telegram | Router sends it to `human`; approval path unit-tested with a fake `askHuman`; **gate and Telegram not built** |
-| T4 | Human route denied, no session | Unit-tested (denial runs no signing); live needs the gate |
-| T5 | Expired or reused approval refused by the gate | Not run |
+| T3 | Human route approved on Telegram | Router sends it to `human`; gate releases the share only after approval (tested with a fake signer and fake Telegram). **Live run pending** (bot token, chat ID) |
+| T4 | Human route denied, no session | Unit-tested (denial runs no signing; gate releases nothing for a denied request). Live run pending |
+| T5 | Expired or reused approval refused by the gate | **Pass** in gate tests (expiry, single use, wrong payee/token, amount above approval) |
 | T6 | 100 USDC to unknown payee refused | **Pass** locally (router, with S1's reasons); signer-level refusal shown for a 5 USDC ask on route A |
 | T7 | Sixth 1-USDC call in an hour goes to human | **Pass** (unit test with seeded spend) |
 | T8 | Tampered audit line fails `audit verify` | Not run |
-| T9 | Telegram callback from another chat ignored | Not run |
+| T9 | Telegram callback from another chat ignored | **Pass** in gate tests against a fake Telegram (other user, other chat, both ignored). Not yet tried on real Telegram |
 
 ## Testnet evidence
 
@@ -90,17 +90,44 @@ as the work. Background for a new contributor: [HANDOFF.md](HANDOFF.md).
   explains refusals early. Cost: it does not decode XDR, so it trusts the 402
   challenge's amount/asset/payee. Upgrade path: build `bindings/wasm` at
   tag v0.3.0 and call `check()` on the real entry.
+- **D8 (24 Dec): the gate is a proxy in front of S3, and S3 stays a plain
+  policy signer.** S3 has no notion of "approved by a human", so a separate
+  process (`gate/`, Rust, `tessera-core` + `tessera-policy` at tag v0.3.0) sits
+  between coordinator B and S3. It passes everything through except the request
+  for a signature share over an authorization entry, which it decodes itself and
+  forwards only against an unused owner approval for that token, payee and
+  network, for at least that amount, given at most 10 minutes ago. The agent's
+  tool can ask for approval (`/gate/requests`, own bearer token) but cannot give
+  it: only a Telegram button press from the owner's user ID in the owner's chat
+  can. Choices: entry must be one transfer to one payee (anything else is
+  refused); whole-transaction signing is refused; an approval is marked in use
+  while the signer is asked and spent only if a share came back; approvals and
+  requests live in memory so a restart fails closed; at most 5 requests wait at
+  once so an agent cannot flood the chat; the note the agent supplies is shown to
+  the owner as "(unverified)" and the amount, payee and token come from the gate,
+  not from the note. Cost: the gate is one more process to run and trust; it
+  holds no key. The signers' policies still apply on top.
 
 ## Known issues and risks
 
-- Only the Auto route (coordinator A) has run on testnet; the human route,
-  router and MCP tool are not built.
+- Only the Auto route (coordinator A) has run on testnet; the human route and the
+  gate are built and tested against fakes but have not run live.
 - tessera-wasm `check()` assumes zero spend; the router must add spend windows.
 - x402 entries can expire in ~60 s; the human route must approve first, then
   build a fresh entry.
 
 ## Log
 
+- **2026-12-24**: M3 code. `gate/` (Rust, `tessera-gate`): a `tessera/signer/v1`
+  proxy in front of S3. Everything passes through except
+  `POST /v1/round2/auth`, which is forwarded only if an owner approval exists
+  for the entry's token, payee and network with amount >= the entry's, <= 10
+  min old and unused (D8). Telegram bot by long polling; only a button press from
+  `OWNER_CHAT_ID` in that chat counts. MCP `askHuman` (`approval.ts`) opens a
+  request and polls; enabled by `GATE_URL` + `GATE_TOKEN`. 17 Rust tests
+  (fake signer, fake Telegram, clippy `-D warnings`) and 28 TS tests pass.
+  Not run live: needs a bot token and chat ID, and testnet RPC still takes
+  ~18 s per call.
 - **2026-12-23**: router (`packages/mcp/src/router.ts`) wired into `pay_and_fetch`:
   `auto` / `human` / `refused(reasons)`. The human route needs `askHuman`
   (the gate, not built); without it the call returns `needs_approval`.

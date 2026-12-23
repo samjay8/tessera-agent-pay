@@ -1,0 +1,28 @@
+[package]
+name = "tessera-gate"
+description = "Human-approval gate in front of a Tessera signer: releases a signature share only for a payment the owner approved."
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+license = "Apache-2.0"
+publish = false
+
+[[bin]]
+name = "tessera-gate"
+path = "src/main.rs"
+
+[dependencies]
+tessera-core = { git = "https://github.com/Use-Tessera/tessera", tag = "v0.3.0" }
+tessera-policy = { git = "https://github.com/Use-Tessera/tessera", tag = "v0.3.0" }
+axum = "0.8"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "signal", "time", "sync"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+hex = "0.4"
+getrandom = "0.3"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["fmt", "env-filter"] }
+
+[lints.rust]
+unsafe_code = "forbid"

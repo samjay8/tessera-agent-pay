@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import { payAndFetch, unitsToUsdc } from "./pay.js";
 import { createRouter, loadLimits, spendFromHistory } from "./router.js";
 import { createHistory } from "./history.js";
+import { createAskHuman } from "./approval.js";
 
 function env(name: string): string {
   const v = process.env[name];
@@ -46,7 +47,11 @@ const router = createRouter({
   spend: () => spendFromHistory(history.all()),
   fmt: unitsToUsdc,
 });
-const deps = { fetch: globalThis.fetch, payingFetch: (r: "auto" | "human") => routes[r], router, history };
+// Human route: only available when the approval gate is configured (GATE_URL + GATE_TOKEN).
+const askHuman = process.env.GATE_URL && process.env.GATE_TOKEN
+  ? createAskHuman({ gateUrl: process.env.GATE_URL, gateToken: process.env.GATE_TOKEN })
+  : undefined;
+const deps = { fetch: globalThis.fetch, payingFetch: (r: "auto" | "human") => routes[r], router, history, ...(askHuman ? { askHuman } : {}) };
 
 // The SDK's generic inference over zod shapes is too deep for tsc; the shapes are
 // validated at runtime by the SDK, and the argument types are restated here.
