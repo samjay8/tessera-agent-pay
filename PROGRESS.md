@@ -17,7 +17,7 @@ as the work. Background for a new contributor: [HANDOFF.md](HANDOFF.md).
 | **M1**: first Tessera-signed x402 payment on testnet | 23 Dec | **Done 22 Dec** (self-hosted facilitator; see D5) | [`5a0d7434…7063c`](https://stellar.expert/explorer/testnet/tx/5a0d7434bc9fdea709017aea49576e915fd3f5b7a0eb772e9bae48c75457063c): group `GCUHIEOW…` paid 0.01 USDC, S1+S2, 2 of 3 signers |
 | **M2**: MCP `pay_and_fetch`, Claude buys `/report` | 24 Dec | **Done 22 Dec** (driven over stdio by an MCP client; Claude Desktop config documented, not yet run in the app) | [`996b5a5c…0963`](https://stellar.expert/explorer/testnet/tx/996b5a5c3f2b852b124851c0bd582f686f41b19fc851a6e03cdc9e68076f0963); T1, T2 pass; over-budget call refused by S2 with reasons |
 | Router pre-check + Scene 1 and Scene 3 | 25 Dec | **Router done 23 Dec** (TypeScript, decision D7; 12 tests). Scene 1 verified earlier (M1/M2); Scene 3 refuses locally with S1's reasons. Live re-run of the routed path pending (testnet RPC was timing out on 23 Dec) | `packages/mcp/src/router.ts` |
-| **M3**: Telegram gate, Scene 2 approved from the phone | 26 Dec | **Code done 24 Dec** (`gate/`, 17 tests against a fake signer and fake Telegram; MCP `askHuman` wired, 7 tests). **Not run live**: needs bot token + chat ID | tx hash goes here |
+| **M3**: Telegram gate, Scene 2 approved from the phone | 26 Dec | **Done 28 Dec**: `gate/` (17 tests) and MCP `askHuman` (7 tests); Scene 2 ran live on real Telegram | [`50c11e11…74d0`](https://stellar.expert/explorer/testnet/tx/50c11e11f73a17d009c61a74a1aeb3f06f91bbb56b48858c143cf117d1ed74d0) |
 | `get_history`, `get_budget`, one-command demo, tests | 27 Dec | Not started | |
 | README with hashes, demo video, feature freeze 22:00 | 28 Dec | Not started | |
 | Submitted on DoraHacks | 29 Dec | Not started | BUIDL link |
@@ -26,23 +26,23 @@ as the work. Background for a new contributor: [HANDOFF.md](HANDOFF.md).
 
 | # | Test | Status |
 |---|---|---|
-| T1 | Auto payment for `/report` | **Pass** (22 Dec, before the router; re-run through the router pending) |
+| T1 | Auto payment for `/report` | **Pass** (22 Dec, and re-run through the router and scripted agent on 28 Dec) |
 | T2 | Refused above `max_price` before signing | **Pass** (unit + live) |
-| T3 | Human route approved on Telegram | Router sends it to `human`; gate releases the share only after approval (tested with a fake signer and fake Telegram). **Live run pending** (bot token, chat ID) |
+| T3 | Human route approved on Telegram | **Pass** live (28 Dec): owner pressed Approve, S1+S3 signed, tx `50c11e11…74d0` |
 | T4 | Human route denied, no session | Unit-tested (denial runs no signing; gate releases nothing for a denied request). Live run pending |
 | T5 | Expired or reused approval refused by the gate | **Pass** in gate tests (expiry, single use, wrong payee/token, amount above approval) |
 | T6 | 100 USDC to unknown payee refused | **Pass** locally (router, with S1's reasons); signer-level refusal shown for a 5 USDC ask on route A |
 | T7 | Sixth 1-USDC call in an hour goes to human | **Pass** (unit test with seeded spend) |
-| T8 | Tampered audit line fails `audit verify` | Not run |
+| T8 | Tampered audit line fails `audit verify` | **Pass** (28 Dec): intact logs verify; a copy with record 2 edited fails with "contents do not match its hash", exit 1 |
 | T9 | Telegram callback from another chat ignored | **Pass** in gate tests against a fake Telegram (other user, other chat, both ignored). Not yet tried on real Telegram |
 
 ## Testnet evidence
 
 | Scene | Tx hash | Date |
 |---|---|---|
-| Auto pay | — | |
-| Human approved | — | |
-| Injection refused | (no tx; refusal log) | |
+| Auto pay | [`dce703a2…3f98`](https://stellar.expert/explorer/testnet/tx/dce703a2503b2f8809495056c895b9a1b9da03bb9e805029e503365239703f98) (0.01 USDC, route `auto`, scripted agent through the router) | 28 Dec |
+| Human approved | [`50c11e11…74d0`](https://stellar.expert/explorer/testnet/tx/50c11e11f73a17d009c61a74a1aeb3f06f91bbb56b48858c143cf117d1ed74d0) (5 USDC, route `human`, S1+S3, owner pressed Approve on Telegram) | 28 Dec |
+| Injection refused | no tx. Agent obeyed the `/news` injection and asked for 100 USDC; refused before signing with S1's reasons (per_transaction 50, per_hour 50, per_day 100). The 0.01 USDC `/news` fetch before it: [`ccf631e1…9e1b`](https://stellar.expert/explorer/testnet/tx/ccf631e11c6750dae2eb6b7962934981cb62ee14867b3655895fbf421a859e1b) | 28 Dec |
 
 ## Decisions
 
@@ -117,6 +117,21 @@ as the work. Background for a new contributor: [HANDOFF.md](HANDOFF.md).
   build a fresh entry.
 
 ## Log
+
+- **2026-12-28 (later)**: Scene 2 live on real Telegram (hash in the evidence
+  table) and T8. Found and fixed: the agent's MCP client timed out after the SDK's
+  60 s default while the owner was deciding (now 11 min); the first two attempts
+  also hit testnet RPC slowness (API got a 502 from the facilitator, verify took
+  9 s, settle 21 s on the good run) and a missing chat (`chat not found` until the
+  owner pressed Start on the bot). The facilitator now logs requests and verify
+  results. README rewritten with the three hashes. T4, T5 and T9 are still only
+  covered by the gate's tests, not by a live run.
+
+- **2026-12-28**: `scripts/demo.sh` (setup, up, run, down, status). Ran Scenes 1 and 3
+  live from it on testnet (hashes in the evidence table). Fixed two bugs found by
+  running on Linux: `devnet.sh` started the coordinators before the signers were
+  listening, and the demo agent's `main()` guard only matched Windows paths so it
+  silently did nothing. Scene 2 still needs a bot token and chat ID.
 
 - **2026-12-23 (evening)**: demo agent and `/news` route. `demo/agent/agent.mjs`
   runs the three scenes over the MCP server; Scene 3 reads the injected

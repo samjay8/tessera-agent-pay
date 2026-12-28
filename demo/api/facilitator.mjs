@@ -27,9 +27,14 @@ const facilitator = new x402Facilitator().register(
 
 const app = express();
 app.use(express.json({ limit: "1mb" }));
+app.use((req, res, next) => {
+  const t = Date.now();
+  res.on("finish", () => console.log(`${req.method} ${req.path} -> ${res.statusCode} (${Date.now() - t} ms)`));
+  next();
+});
 app.get("/supported", (_req, res) => res.json(facilitator.getSupported()));
 app.post("/verify", async (req, res) => {
-  try { res.json(await facilitator.verify(req.body.paymentPayload, req.body.paymentRequirements)); }
+  try { const out = await facilitator.verify(req.body.paymentPayload, req.body.paymentRequirements); console.log("verify", JSON.stringify(out)); res.json(out); }
   catch (e) { console.error("verify", e); res.status(400).json({ isValid: false, invalidReason: String(e?.message ?? e) }); }
 });
 app.post("/settle", async (req, res) => {
