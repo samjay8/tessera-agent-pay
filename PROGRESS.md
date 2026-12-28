@@ -26,7 +26,7 @@ as the work. Background for a new contributor: [HANDOFF.md](HANDOFF.md).
 
 | # | Test | Status |
 |---|---|---|
-| T1 | Auto payment for `/report` | **Pass** (22 Dec, before the router; re-run through the router pending) |
+| T1 | Auto payment for `/report` | **Pass** (22 Dec, and re-run through the router and scripted agent on 28 Dec) |
 | T2 | Refused above `max_price` before signing | **Pass** (unit + live) |
 | T3 | Human route approved on Telegram | Router sends it to `human`; gate releases the share only after approval (tested with a fake signer and fake Telegram). **Live run pending** (bot token, chat ID) |
 | T4 | Human route denied, no session | Unit-tested (denial runs no signing; gate releases nothing for a denied request). Live run pending |
@@ -40,9 +40,9 @@ as the work. Background for a new contributor: [HANDOFF.md](HANDOFF.md).
 
 | Scene | Tx hash | Date |
 |---|---|---|
-| Auto pay | — | |
+| Auto pay | [`dce703a2…3f98`](https://stellar.expert/explorer/testnet/tx/dce703a2503b2f8809495056c895b9a1b9da03bb9e805029e503365239703f98) (0.01 USDC, route `auto`, scripted agent through the router) | 28 Dec |
 | Human approved | — | |
-| Injection refused | (no tx; refusal log) | |
+| Injection refused | no tx. Agent obeyed the `/news` injection and asked for 100 USDC; refused before signing with S1's reasons (per_transaction 50, per_hour 50, per_day 100). The 0.01 USDC `/news` fetch before it: [`ccf631e1…9e1b`](https://stellar.expert/explorer/testnet/tx/ccf631e11c6750dae2eb6b7962934981cb62ee14867b3655895fbf421a859e1b) | 28 Dec |
 
 ## Decisions
 
@@ -117,6 +117,12 @@ as the work. Background for a new contributor: [HANDOFF.md](HANDOFF.md).
   build a fresh entry.
 
 ## Log
+
+- **2026-12-28**: `scripts/demo.sh` (setup, up, run, down, status). Ran Scenes 1 and 3
+  live from it on testnet (hashes in the evidence table). Fixed two bugs found by
+  running on Linux: `devnet.sh` started the coordinators before the signers were
+  listening, and the demo agent's `main()` guard only matched Windows paths so it
+  silently did nothing. Scene 2 still needs a bot token and chat ID.
 
 - **2026-12-23 (evening)**: demo agent and `/news` route. `demo/agent/agent.mjs`
   runs the three scenes over the MCP server; Scene 3 reads the injected

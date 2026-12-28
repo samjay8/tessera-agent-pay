@@ -8,6 +8,15 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- `scripts/demo.sh`: one command to set up, start and run the demo scenes on testnet. Scene 2 runs only when the Telegram variables are set.
+
+### Fixed
+
+- `scripts/devnet.sh` waits for the signers (and the gate) to listen before starting the coordinators.
+- The demo agent now runs on Linux and macOS, not only Windows.
+
+### Added
+
 - `demo/agent`: a scripted agent for the three demo scenes, driving the MCP server
   over stdio. `demo/api` gains `/news` (a paid route whose body carries a prompt
   injection) and the attacker's `/vip-feed` (100 USDC).

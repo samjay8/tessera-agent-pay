@@ -70,7 +70,8 @@ CFG
     nohup tessera-coordinator serve --config "$S/coordinator-$1.toml" >"$S/coordinator-$1.log" 2>&1 </dev/null &
     echo $! >>"$S/pids"
   }
-  sleep 1
+  waitport() { for _ in $(seq 1 60); do (exec 3<>/dev/tcp/127.0.0.1/$1) 2>/dev/null && return 0; sleep 0.5; done; echo "timed out waiting for :$1" >&2; return 1; }
+  for p in 7401 7402 7403; do waitport $p; done
   S3=7403
   if [ "${GATE:-}" = 1 ]; then
     # Human-approval gate in front of S3: coordinator B talks to the gate, the gate to S3.
@@ -80,6 +81,7 @@ CFG
       nohup tessera-gate >"$S/gate.log" 2>&1 </dev/null &
     echo $! >>"$S/pids"
     S3=7423
+    waitport 7423
   fi
   coord a 7410 7401 7402
   coord b 7411 7401 $S3

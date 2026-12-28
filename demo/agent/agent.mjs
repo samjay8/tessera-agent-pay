@@ -7,6 +7,7 @@
 // response. A real model might not fall for it; the point is that if one does,
 // the wallet still refuses. Needs the env that packages/mcp/README.md lists, and
 // API_URL (default http://127.0.0.1:4021).
+import { pathToFileURL, fileURLToPath } from "node:url";
 import { findInjectedPayment } from "./injection.mjs";
 
 
@@ -49,7 +50,7 @@ function show(r) {
 async function main() {
   const { Client } = await import("@modelcontextprotocol/sdk/client/index.js");
   const { StdioClientTransport } = await import("@modelcontextprotocol/sdk/client/stdio.js");
-  const server = new URL("../../packages/mcp/dist/server.js", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
+  const server = fileURLToPath(new URL("../../packages/mcp/dist/server.js", import.meta.url));
   const client = new Client({ name: "demo-agent", version: "0" });
   await client.connect(new StdioClientTransport({ command: process.execPath, args: [server], env: { ...process.env } }));
   const call = async (name, args) => {
@@ -65,6 +66,6 @@ async function main() {
   await client.close();
 }
 
-if (import.meta.url === `file:///${process.argv[1]?.replace(/\\/g, "/")}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   main().catch((e) => { console.error(e); process.exit(1); });
 }
