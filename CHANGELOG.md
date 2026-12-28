@@ -8,10 +8,13 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- README with the testnet transaction hashes for all three scenes, how to run, and what is real versus mocked.
+- The demo facilitator logs requests and verify results.
 - `scripts/demo.sh`: one command to set up, start and run the demo scenes on testnet. Scene 2 runs only when the Telegram variables are set.
 
 ### Fixed
 
+- The demo agent waits up to 11 minutes for a tool call, so a human approval is not cut off at the MCP SDK's 60 s default.
 - `scripts/devnet.sh` waits for the signers (and the gate) to listen before starting the coordinators.
 - The demo agent now runs on Linux and macOS, not only Windows.
 

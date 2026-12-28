@@ -54,7 +54,8 @@ async function main() {
   const client = new Client({ name: "demo-agent", version: "0" });
   await client.connect(new StdioClientTransport({ command: process.execPath, args: [server], env: { ...process.env } }));
   const call = async (name, args) => {
-    const res = await client.callTool({ name, arguments: args });
+    // A human approval can take minutes; the SDK default is 60 s.
+    const res = await client.callTool({ name, arguments: args }, undefined, { timeout: 11 * 60 * 1000 });
     return JSON.parse(res.content[0].text);
   };
   const api = process.env.API_URL ?? "http://127.0.0.1:4021";
