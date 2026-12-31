@@ -3,7 +3,7 @@
 What's done, what's next and what was decided. Update this in the same commit
 as the work. Background for a new contributor: [HANDOFF.md](HANDOFF.md).
 
-**Deadline:** Tue 29 Dec 2026, 21:00 Lagos. **Target:** submitted by 18:00.
+**Deadline:** extended to 1 Jan 2027 (it was 29 Dec 2026).
 
 ## Milestones
 
@@ -16,11 +16,11 @@ as the work. Background for a new contributor: [HANDOFF.md](HANDOFF.md).
 | UI design: landing page, console, phone approval | 21 Dec | Landing done; console and phone to restyle | `docs/DESIGN.md` |
 | **M1**: first Tessera-signed x402 payment on testnet | 23 Dec | **Done 22 Dec** (self-hosted facilitator; see D5) | [`5a0d7434…7063c`](https://stellar.expert/explorer/testnet/tx/5a0d7434bc9fdea709017aea49576e915fd3f5b7a0eb772e9bae48c75457063c): group `GCUHIEOW…` paid 0.01 USDC, S1+S2, 2 of 3 signers |
 | **M2**: MCP `pay_and_fetch`, Claude buys `/report` | 24 Dec | **Done 22 Dec** (driven over stdio by an MCP client; Claude Desktop config documented, not yet run in the app) | [`996b5a5c…0963`](https://stellar.expert/explorer/testnet/tx/996b5a5c3f2b852b124851c0bd582f686f41b19fc851a6e03cdc9e68076f0963); T1, T2 pass; over-budget call refused by S2 with reasons |
-| Router pre-check + Scene 1 and Scene 3 | 25 Dec | **Router done 23 Dec** (TypeScript, decision D7; 12 tests). Scene 1 verified earlier (M1/M2); Scene 3 refuses locally with S1's reasons. Live re-run of the routed path pending (testnet RPC was timing out on 23 Dec) | `packages/mcp/src/router.ts` |
+| Router pre-check + Scene 1 and Scene 3 | 25 Dec | **Done** (router 23 Dec, TypeScript, decision D7; 12 tests). Scene 1 live through the router on 28 Dec; Scene 3 refused by the router with S1's reasons, and by the signers themselves when forced past the router (T6) | `packages/mcp/src/router.ts` |
 | **M3**: Telegram gate, Scene 2 approved from the phone | 26 Dec | **Done 28 Dec**: `gate/` (17 tests) and MCP `askHuman` (7 tests); Scene 2 ran live on real Telegram | [`50c11e11…74d0`](https://stellar.expert/explorer/testnet/tx/50c11e11f73a17d009c61a74a1aeb3f06f91bbb56b48858c143cf117d1ed74d0) |
-| `get_history`, `get_budget`, one-command demo, tests | 27 Dec | Not started | |
-| README with hashes, demo video, feature freeze 22:00 | 28 Dec | Not started | |
-| Submitted on DoraHacks | 29 Dec | Not started | BUIDL link |
+| `get_history`, one-command demo, tests | 27 Dec | **Done** (`scripts/demo.sh`; 46 TypeScript tests and 17 Rust tests). `get_budget` was cut | `scripts/demo.sh` |
+| README with hashes, demo video | 28 Dec | README **done** 28 Dec. Launch film in progress | `README.md` |
+| Submitted on DoraHacks | 1 Jan | Not yet | BUIDL link |
 
 ## Acceptance tests (docs/MVP.md §5)
 
@@ -31,7 +31,7 @@ as the work. Background for a new contributor: [HANDOFF.md](HANDOFF.md).
 | T3 | Human route approved on Telegram | **Pass** live (28 Dec): owner pressed Approve, S1+S3 signed, tx `50c11e11…74d0` |
 | T4 | Human route denied, no session | **Pass** live (31 Dec): owner pressed Deny on Telegram, refused with "the owner denied it", coordinator B's audit log unchanged (no signing session) |
 | T5 | Expired or reused approval refused by the gate | **Pass** live (31 Dec): after an approved 5 USDC payment ([`f7d7c05c…028a`](https://stellar.expert/explorer/testnet/tx/f7d7c05cbe7ab14bb5c6d6bf960242f90cfb4bacfc31e0a131b3a8691fc9028a)) a replay with no new approval was refused by S3's gate ("no owner approval for 50000000 …"); with a 45 s approval lifetime, paying after it lapsed was refused the same way. Also unit-tested |
-| T6 | 100 USDC to unknown payee refused | **Pass** locally (router, with S1's reasons); signer-level refusal shown for a 5 USDC ask on route A |
+| T6 | 100 USDC to unknown payee refused | **Pass**, two layers. The router refuses locally with S1's reasons. Forced past the router (client cap lifted, 100 USDC to the demo payee, which has a trustline) the signers refuse on their own policy: S1 `per_transaction 50`, `per_day 100`, `per_hour 50`; S2 `per_transaction 2`; refusal recorded in the audit log (31 Dec). The refusal is on amount limits, not on an unknown payee |
 | T7 | Sixth 1-USDC call in an hour goes to human | **Pass** (unit test with seeded spend) |
 | T8 | Tampered audit line fails `audit verify` | **Pass** (28 Dec): intact logs verify; a copy with record 2 edited fails with "contents do not match its hash", exit 1 |
 | T9 | Telegram callback from another chat ignored | **Pass** in gate tests against a fake Telegram (other user, other chat, both ignored). Not yet tried on real Telegram |
@@ -110,13 +110,37 @@ as the work. Background for a new contributor: [HANDOFF.md](HANDOFF.md).
 
 ## Known issues and risks
 
-- Only the Auto route (coordinator A) has run on testnet; the human route and the
-  gate are built and tested against fakes but have not run live.
-- tessera-wasm `check()` assumes zero spend; the router must add spend windows.
-- x402 entries can expire in ~60 s; the human route must approve first, then
-  build a fresh entry.
+- **T9 is not run live.** A button press from another chat is covered by the gate's
+  tests against a fake Telegram; a live run needs a second Telegram account.
+- **The agent is scripted**, not an LLM. It calls the same MCP tools Claude Desktop
+  would; the Claude Desktop config is documented but has not been run in the app.
+- **Self-hosted facilitator (D5).** The public x402.org facilitator rejects every
+  Stellar payment at current testnet fees.
+- **CAP-71 `AddressV2` entries (D6).** The adapter re-issues them as legacy entries;
+  the proper fix is upstream support in Tessera and the coordinator.
+- **The router pre-check is TypeScript (D7)**, not the signers' own code. The signers
+  enforce everything regardless, as T6 shows.
+- **No payee allowlist on S1.** Scene 3 is refused on amount limits (per-transaction,
+  per-hour, per-day), not because the payee is unknown.
+- **Approvals live in the gate's memory**, so a gate restart forgets them (fails
+  closed). An approval only applies to the newest request.
+- **x402 entries can expire in about 60 s**, so the human route approves first and
+  then builds a fresh entry.
+- **Testnet RPC is slow and sometimes fails** (`fetch failed`, 10 to 20 s per call).
+  Retrying works; it is not a code fault. It cost two of the first three attempts at
+  Scene 2.
+- **The web UI is not built.** The landing page, owner console and phone approval
+  screen exist only as design artboards (docs/DESIGN.md). Approval happens in Telegram.
+- Testnet only and unaudited, like Tessera itself.
 
 ## Log
+
+- **2026-12-31 (audit)**: full audit before the launch film. 46 TypeScript tests and
+  17 Rust tests pass; every tx hash cited in the README exists on testnet and
+  succeeded, with the group debited and the payee credited the stated amounts
+  (the fee payer, not the group, is the source account); no token or chat ID
+  anywhere in the git history. Added T6 evidence: the signers refuse a forced
+  100 USDC payment. Refreshed milestones and known issues.
 
 - **2026-12-31**: T4 and T5 (reuse and expiry) run live on real Telegram, see the
   acceptance table. T9 still needs a second Telegram account and stays
