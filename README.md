@@ -123,9 +123,7 @@ first. What is real and what is not:
   fail; retrying works. The first two live attempts at Scene 2 hit this.
 - **Not built:** `get_budget`, a web UI, MPP. Approvals live in the gate's
   memory, so a gate restart forgets them.
-- **Not yet run on real Telegram:** denying a request, an expired or reused
-  approval, and a button press from another chat are covered by the gate's tests
-  against a fake Telegram, not by a live run.
+- **Run live on Telegram:** approve, deny, a reused approval and an expired approval. **Not run live:** a button press from another chat, which needs a second Telegram account; it is covered by the gate's tests against a fake Telegram.
 
 See [docs/PRD.md](docs/PRD.md) and [docs/MVP.md](docs/MVP.md) for the design,
 [PROGRESS.md](PROGRESS.md) for decisions, and [HANDOFF.md](HANDOFF.md) to pick

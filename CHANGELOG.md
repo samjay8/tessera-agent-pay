@@ -14,6 +14,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- `demo/api/pay.mjs` lifts the x402 client's $1 payment cap like the MCP server does.
 - The demo agent waits up to 11 minutes for a tool call, so a human approval is not cut off at the MCP SDK's 60 s default.
 - `scripts/devnet.sh` waits for the signers (and the gate) to listen before starting the coordinators.
 - The demo agent now runs on Linux and macOS, not only Windows.

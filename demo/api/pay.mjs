@@ -11,6 +11,8 @@ const signer = createTesseraSigner({
   onSigned: (i) => console.log("signed by", i.signers.length, "signers, session", i.session),
 });
 const client = new x402Client().register("stellar:testnet", new ExactStellarScheme(signer));
+// The x402 client caps a payment at $1 by default; the signers' policies are the real limit.
+client.setSpendControls({ maxAmountPerPayment: "$50" });
 const pay = wrapFetchWithPayment(fetch, client);
 const res = await pay(url);
 console.log("status", res.status);

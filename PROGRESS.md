@@ -29,8 +29,8 @@ as the work. Background for a new contributor: [HANDOFF.md](HANDOFF.md).
 | T1 | Auto payment for `/report` | **Pass** (22 Dec, and re-run through the router and scripted agent on 28 Dec) |
 | T2 | Refused above `max_price` before signing | **Pass** (unit + live) |
 | T3 | Human route approved on Telegram | **Pass** live (28 Dec): owner pressed Approve, S1+S3 signed, tx `50c11e11…74d0` |
-| T4 | Human route denied, no session | Unit-tested (denial runs no signing; gate releases nothing for a denied request). Live run pending |
-| T5 | Expired or reused approval refused by the gate | **Pass** in gate tests (expiry, single use, wrong payee/token, amount above approval) |
+| T4 | Human route denied, no session | **Pass** live (31 Dec): owner pressed Deny on Telegram, refused with "the owner denied it", coordinator B's audit log unchanged (no signing session) |
+| T5 | Expired or reused approval refused by the gate | **Pass** live (31 Dec): after an approved 5 USDC payment ([`f7d7c05c…028a`](https://stellar.expert/explorer/testnet/tx/f7d7c05cbe7ab14bb5c6d6bf960242f90cfb4bacfc31e0a131b3a8691fc9028a)) a replay with no new approval was refused by S3's gate ("no owner approval for 50000000 …"); with a 45 s approval lifetime, paying after it lapsed was refused the same way. Also unit-tested |
 | T6 | 100 USDC to unknown payee refused | **Pass** locally (router, with S1's reasons); signer-level refusal shown for a 5 USDC ask on route A |
 | T7 | Sixth 1-USDC call in an hour goes to human | **Pass** (unit test with seeded spend) |
 | T8 | Tampered audit line fails `audit verify` | **Pass** (28 Dec): intact logs verify; a copy with record 2 edited fails with "contents do not match its hash", exit 1 |
@@ -117,6 +117,13 @@ as the work. Background for a new contributor: [HANDOFF.md](HANDOFF.md).
   build a fresh entry.
 
 ## Log
+
+- **2026-12-31**: T4 and T5 (reuse and expiry) run live on real Telegram, see the
+  acceptance table. T9 still needs a second Telegram account and stays
+  test-only. Notes: the wallet ran out of USDC after three 5 USDC payments and
+  was topped up; a button press only counts for the newest message because the
+  gate keeps approvals in memory and each stack restart forgets them; `demo/api/pay.mjs`
+  now lifts the x402 client's $1 cap like the MCP server does.
 
 - **2026-12-28 (later)**: Scene 2 live on real Telegram (hash in the evidence
   table) and T8. Found and fixed: the agent's MCP client timed out after the SDK's
