@@ -62,8 +62,8 @@ the `tessera-x402` adapter, the MCP server, the router, the Rust approval gate w
 its Telegram bot, the scripted agent with the `/news` injection route, and
 `scripts/demo.sh`. The three scenes ran live (hashes in README.md), and T1 to T8 were
 run live; T9 is test-only. 46 TypeScript tests and 17 Rust tests pass. Not built:
-`get_budget`, a web console. In progress: the launch film in `video/`, then the
-DoraHacks submission. PROGRESS.md has the table, evidence and decisions D1-D8.
+`get_budget`, a web console. Done: the launch film, a 65 s animation built in two
+steps in `video/` (see `video/README.md`). Next: upload it and submit on DoraHacks. PROGRESS.md has the table, evidence and decisions D1-D8.
 
 ## Repo map
 
@@ -154,8 +154,9 @@ T8), the scripted agent, `scripts/demo.sh`, the README with hashes. Left:
 
 1. **T9 live** (a button press from another Telegram account), if a second account
    is available. It is covered by the gate's tests meanwhile.
-2. **Launch film** in `video/` (Remotion), then upload it and put the link in the
-   DoraHacks text.
+2. **Launch film** is built (`video/`: Remotion 60 s cut, then `logo-bookends/build.py`
+   for the final 65 s). Render it (see `video/README.md`), upload the MP4 and put the
+   link in the DoraHacks text.
 3. **Submission**: DoraHacks BUIDL from the README; join the Stellar Hacks Telegram
    group. Checklist in docs/MVP.md section 6.
 4. **Optional**: `get_budget`, a web console, a better facilitator than the
