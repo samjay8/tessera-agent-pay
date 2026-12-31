@@ -4,6 +4,8 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="License"></a>
 </p>
 
+<p align="center"><b><a href="https://youtu.be/Wcy6ffuUbBA">Watch the 65-second launch film</a></b></p>
+
 ---
 
 Tessera Agent Pay lets an AI agent pay real [x402](https://developers.stellar.org/docs/build/agentic-payments/x402)
