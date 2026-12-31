@@ -1,0 +1,31 @@
+up (demo): coordinator A :7410 (S1,S2), B :7411 (S1,S3)
+no TELEGRAM_BOT_TOKEN/OWNER_CHAT_ID: gate off, Scene 2 will not run
+up. group GCUHIEOWF3PKGCER2BGIHCHITNMZJCONESRLBBF4RB6ZON63PK7LUCSQ
+group: GCUHIEOWF3PKGCER2BGIHCHITNMZJCONESRLBBF4RB6ZON63PK7LUCSQ :7401 up :7402 up :7403 up :7410 up :7411 up :7423 down :4022 up :4021 up 
+
+=== Scene 1: auto. Buy the 0.01 USDC market report ===
+{
+  "outcome": "paid",
+  "status": 200,
+  "truncated": false,
+  "paid": "0.01",
+  "txHash": "dce703a2503b2f8809495056c895b9a1b9da03bb9e805029e503365239703f98",
+  "payee": "GAGTHFGLFM7JUVFU3LUR65UEXX2ILNJNRJWYTTP3GRLURG5AXMICDTU4",
+  "route": "auto"
+}
+
+=== History ===
+[
+  {
+    "time": "2026-12-28T14:37:17.940Z",
+    "url": "http://127.0.0.1:4021/report",
+    "reason": "market report for the weekly digest",
+    "outcome": "paid",
+    "status": 200,
+    "amount": "0.01",
+    "payee": "GAGTHFGLFM7JUVFU3LUR65UEXX2ILNJNRJWYTTP3GRLURG5AXMICDTU4",
+    "route": "auto",
+    "txHash": "dce703a2503b2f8809495056c895b9a1b9da03bb9e805029e503365239703f98"
+  }
+]
+RUN-DONE

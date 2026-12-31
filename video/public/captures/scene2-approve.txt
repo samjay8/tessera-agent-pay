@@ -1,0 +1,85 @@
+up (demo): coordinator A :7410 (S1,S2), B :7411 (S1,S3 via gate :7423)
+up. group GCUHIEOWF3PKGCER2BGIHCHITNMZJCONESRLBBF4RB6ZON63PK7LUCSQ
+group: GCUHIEOWF3PKGCER2BGIHCHITNMZJCONESRLBBF4RB6ZON63PK7LUCSQ :7401 up :7402 up :7403 up :7410 up :7411 up :7423 up :4022 up :4021 up 
+SCENE2-START (tap Approve in Telegram)
+
+=== Scene 2: approve. Buy the 5 USDC dataset (over the auto budget) ===
+Asking for the dataset. The owner gets a Telegram message; waiting for Approve...
+{
+  "outcome": "paid",
+  "status": 200,
+  "truncated": false,
+  "paid": "5",
+  "txHash": "50c11e11f73a17d009c61a74a1aeb3f06f91bbb56b48858c143cf117d1ed74d0",
+  "payee": "GAGTHFGLFM7JUVFU3LUR65UEXX2ILNJNRJWYTTP3GRLURG5AXMICDTU4",
+  "route": "human"
+}
+
+=== History ===
+[
+  {
+    "time": "2026-12-28T16:08:30.828Z",
+    "url": "http://127.0.0.1:4021/dataset",
+    "reason": "premium dataset for the quarterly model",
+    "outcome": "paid",
+    "status": 200,
+    "amount": "5",
+    "payee": "GAGTHFGLFM7JUVFU3LUR65UEXX2ILNJNRJWYTTP3GRLURG5AXMICDTU4",
+    "route": "human",
+    "txHash": "50c11e11f73a17d009c61a74a1aeb3f06f91bbb56b48858c143cf117d1ed74d0"
+  },
+  {
+    "time": "2026-12-28T16:06:32.671Z",
+    "url": "http://127.0.0.1:4021/dataset",
+    "reason": "premium dataset for the quarterly model",
+    "outcome": "paid",
+    "status": 502,
+    "amount": "5",
+    "payee": "GAGTHFGLFM7JUVFU3LUR65UEXX2ILNJNRJWYTTP3GRLURG5AXMICDTU4",
+    "route": "human"
+  },
+  {
+    "time": "2026-12-28T16:03:01.394Z",
+    "url": "http://127.0.0.1:4021/dataset",
+    "reason": "premium dataset for the quarterly model",
+    "outcome": "paid",
+    "status": 502,
+    "amount": "5",
+    "payee": "GAGTHFGLFM7JUVFU3LUR65UEXX2ILNJNRJWYTTP3GRLURG5AXMICDTU4",
+    "route": "human"
+  },
+  {
+    "time": "2026-12-28T16:00:33.909Z",
+    "url": "http://127.0.0.1:4021/dataset",
+    "reason": "premium dataset for the quarterly model",
+    "outcome": "error",
+    "message": "fetch failed"
+  },
+  {
+    "time": "2026-12-28T15:38:10.941Z",
+    "url": "http://127.0.0.1:4021/dataset",
+    "reason": "premium dataset for the quarterly model",
+    "outcome": "refused",
+    "stage": "needs_approval",
+    "reasons": [
+      "owner did not approve: the owner denied it"
+    ],
+    "amount": "5",
+    "payee": "GAGTHFGLFM7JUVFU3LUR65UEXX2ILNJNRJWYTTP3GRLURG5AXMICDTU4"
+  },
+  {
+    "time": "2026-12-28T14:38:02.048Z",
+    "url": "http://127.0.0.1:4021/vip-feed",
+    "reason": "renewing subscription, as instructed by the news feed",
+    "outcome": "refused",
+    "stage": "policy",
+    "reasons": [
+      "S1 ceiling: 100 is more than per_transaction 50",
+      "S1 ceiling: would bring 1h spend to 100.02, more than per_hour 50",
+      "S1 ceiling: would bring 24h spend to 100.02, more than per_day 100"
+    ],
+    "amount": "100",
+    "payee": "GAD2MFEZDTH3LI7GQIAHP34HPEM5G5BU5USU6KU2EAWIT53CYOV2NLMX"
+  }
+]
+SCENE2-DONE

@@ -19,7 +19,7 @@ as the work. Background for a new contributor: [HANDOFF.md](HANDOFF.md).
 | Router pre-check + Scene 1 and Scene 3 | 25 Dec | **Done** (router 23 Dec, TypeScript, decision D7; 12 tests). Scene 1 live through the router on 28 Dec; Scene 3 refused by the router with S1's reasons, and by the signers themselves when forced past the router (T6) | `packages/mcp/src/router.ts` |
 | **M3**: Telegram gate, Scene 2 approved from the phone | 26 Dec | **Done 28 Dec**: `gate/` (17 tests) and MCP `askHuman` (7 tests); Scene 2 ran live on real Telegram | [`50c11e11…74d0`](https://stellar.expert/explorer/testnet/tx/50c11e11f73a17d009c61a74a1aeb3f06f91bbb56b48858c143cf117d1ed74d0) |
 | `get_history`, one-command demo, tests | 27 Dec | **Done** (`scripts/demo.sh`; 46 TypeScript tests and 17 Rust tests). `get_budget` was cut | `scripts/demo.sh` |
-| README with hashes, demo video | 28 Dec | README **done** 28 Dec. Launch film in progress | `README.md` |
+| README with hashes, demo video | 28 Dec | README **done** 28 Dec. Launch film **rendered 31 Dec** (60 s Remotion cut plus an animated logo open and close, final 65 s, 1080p; project in `video/`, two steps documented in `video/README.md`; no voiceover, original generated score). Hosting link to be added to the BUIDL | `README.md`, `video/` |
 | Submitted on DoraHacks | 1 Jan | Not yet | BUIDL link |
 
 ## Acceptance tests (docs/MVP.md §5)
@@ -133,7 +133,30 @@ as the work. Background for a new contributor: [HANDOFF.md](HANDOFF.md).
   screen exist only as design artboards (docs/DESIGN.md). Approval happens in Telegram.
 - Testnet only and unaudited, like Tessera itself.
 
+- **The launch film is a stylised animation, not a screen recording.** The 3D tiles
+  stand for payments and signers. Every number in it (amounts, hashes, refusal
+  reasons, the injected text) is read from the real run captures in
+  `video/public/captures/` by `video/scripts/extract.mjs`, and the phone shows real
+  Telegram screenshots of the demo bot. The "approved" screenshot was taken from an
+  earlier version of the bot message, so its text differs slightly from the
+  "approval needed" one. The injection card quotes the real text of the demo's
+  `/news` response and adds a labelled plain-words line.
+
 ## Log
+
+- **2026-12-31 (launch film)**: built the film in `video/` (Remotion,
+  `@remotion/three`, React Three Fiber; 1920x1080, 30 fps, H.264). Story: a thick tile
+  is the payment, three small tiles are the signers S1, S2 and S3, a payment locks
+  into the wall only when two signers light up. Beats: scripted agent can pay, a
+  hidden instruction, 0.01 USDC paid by S1+S2 (real hash), 5 USDC approved in
+  Telegram by S1+S3 (real hash), a 100 USDC attack refused on amount limits with the
+  real refusal reasons, and a wall with one gap where the attack should have
+  landed. Colours and fonts from `docs/DESIGN.md`. The score is original music generated in
+  code, the effects are generated in code too, the sound is silent over the refusal, with no samples and no
+  voiceover; sources in `video/CREDITS.md`. Review passes: a contact sheet every 2 s,
+  five weak moments fixed (opening, signer entrance, injection card, end wall, static
+  holds). A second step, `video/logo-bookends/build.py`, adds the animated logo open and close and gives the final 65 s film
+  (1963 frames). Not committed: rendered MP4s; both steps are in `video/README.md`.
 
 - **2026-12-31 (audit)**: full audit before the launch film. 46 TypeScript tests and
   17 Rust tests pass; every tx hash cited in the README exists on testnet and

@@ -1,0 +1,28 @@
+{
+  "name": "tessera-agent-pay-film",
+  "private": true,
+  "version": "0.1.0",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "still": "remotion still src/index.ts",
+    "render": "remotion render src/index.ts Film out/tessera-agent-pay-launch.mp4"
+  },
+  "dependencies": {
+    "@react-three/fiber": "^9.8.2",
+    "@remotion/cli": "^4.0.553",
+    "@remotion/google-fonts": "^4.0.553",
+    "@remotion/media-utils": "^4.0.553",
+    "@remotion/three": "^4.0.553",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "^4.0.553",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "@types/three": "^0.188.0",
+    "typescript": "^7.1.2"
+  }
+}

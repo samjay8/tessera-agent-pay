@@ -1,0 +1,12 @@
+node_modules/
+out/
+frames/
+stills/
+draft/
+*.mp4
+*.mp3
+*.wav
+score48.wav
+logo-bookends/frames/
+logo-bookends/node_modules/
+__pycache__/

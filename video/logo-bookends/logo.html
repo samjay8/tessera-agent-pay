@@ -1,0 +1,59 @@
+<!DOCTYPE html><meta charset=utf8><style>
+@font-face{font-family:BS;font-weight:900;src:url(node_modules/@fontsource/big-shoulders-display/files/big-shoulders-display-latin-900-normal.woff2)}
+@font-face{font-family:BS;font-weight:800;src:url(node_modules/@fontsource/big-shoulders-display/files/big-shoulders-display-latin-800-normal.woff2)}
+@font-face{font-family:FS;font-weight:600;src:url(node_modules/@fontsource/funnel-sans/files/funnel-sans-latin-600-normal.woff2)}
+@font-face{font-family:FS;font-weight:400;src:url(node_modules/@fontsource/funnel-sans/files/funnel-sans-latin-400-normal.woff2)}
+*{margin:0;box-sizing:border-box}body{width:1920px;height:1080px;overflow:hidden;background:rgb(238,236,245);position:relative}
+#stage{position:absolute;inset:0;perspective:1900px;perspective-origin:960px 480px}
+#g{position:absolute;left:0;top:0;transform-style:preserve-3d;width:0;height:0}
+.t{position:absolute;transform-style:preserve-3d;width:200px;height:200px;left:-100px;top:-100px}
+.l{position:absolute;inset:0;border-radius:52px;overflow:hidden}
+.sh{position:absolute;inset:0;border-radius:52px;background:rgba(20,18,31,.55)}
+svg{position:absolute;inset:0;width:200px;height:200px;overflow:visible}
+.gl{position:absolute;inset:-60%;background:linear-gradient(115deg,transparent 44%,rgba(255,255,255,.5) 50%,transparent 56%)}
+img{position:absolute;left:0;top:0;width:1920px;height:1080px}
+#ink{position:absolute;background:#14121F}
+.tx{position:absolute;left:0;width:1920px;text-align:center;overflow:hidden;color:#14121F}.tx span{display:inline-block}
+#w{font:900 172px/1.32 BS;letter-spacing:-1px;top:531px}#w b{display:inline-block;font-weight:900;margin:0 19px}
+#tg{font:800 62px/1.4 BS;top:752px}#u{font:600 36px/1.4 FS;top:850px;color:#6D4AFF}#d{font:400 26px/1.4 FS;top:946px;color:#3D3A4E}
+#r{position:absolute;top:926px;left:560px;width:800px;height:2px;background:#14121F}
+</style><img id=wall src=assets/wall.png><div id=patch></div><div id=stage><div id=g></div></div>
+<div id=ink></div><img id=f0 src=assets/f0.png>
+<div class=tx id=w><b><span>Tessera</span></b><b><span>Agent</span></b><b><span>Pay</span></b></div><div class=tx id=tg><span>Give an AI agent a wallet it can't drain.</span></div><div class=tx id=u><span>github.com/samjay8/tessera-agent-pay</span></div><div id=r></div><div class=tx id=d><span>Stellar testnet. Unaudited. Scripted agent.</span></div>
+<script>
+const $=q=>document.querySelector(q),C=[[109,74,255],[156,133,255],[199,186,255],[20,18,31]],P=121,POS=[[-P,-P],[P,-P],[-P,P],[P,P]];
+const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),seg=(t,a,b)=>cl((t-a)/(b-a)),io=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2,out=x=>1-Math.pow(1-x,4),lp=(a,b,x)=>a+(b-a)*x;
+const NL=15,T=C.map((c,i)=>{const e=document.createElement('div');e.className='t';let h='<div class=sh></div>';for(let k=0;k<NL;k++)h+='<div class=l></div>';e.innerHTML=h;const top=e.lastChild;top.innerHTML='<div class=gl></div>'+(i==3?'<svg viewBox="0 0 138 138"><path d="M37 71L61 95L106 46" fill=none stroke=#fff stroke-width=18 stroke-linecap=round stroke-linejoin=round pathLength=1 stroke-dasharray="1 2"/></svg>':'');$('#g').append(e);return e});
+function tile(i,x,y,z,rx,ry,rz,c,s,ck,gl,op){const e=T[i];e.style.opacity=op;e.style.transform=`translate3d(${x}px,${y}px,${z}px) rotateX(${rx}deg) rotateY(${ry}deg) rotateZ(${rz}deg) scale3d(${s},${s},${s})`;
+ const L=e.querySelectorAll('.l'),D=34;L.forEach((l,k)=>{const f=k==NL-1?1:(i==3?1.0:.74+.12*k/NL);const add=(i==3&&k<NL-1)?26:0;l.style.background=`rgb(${c.map(v=>Math.round(v*f+add))})`;l.style.transform=`translateZ(${-D+D*k/(NL-1)}px)`});
+ const h=Math.max(0,z);const sh=e.firstChild;sh.style.transform=`translate3d(${6+h*.05}px,${14+h*.12}px,${-D-2-h*.0}px)`;sh.style.filter=`blur(${12+h*.06}px)`;sh.style.opacity=cl(.42-h/900);
+ e.querySelector('.gl').style.transform=`translateX(${gl*200}px)`;e.querySelector('.gl').style.opacity=Math.abs(gl)<1.2?1:0;
+ if(i==3){const p=e.querySelector('path');p.style.strokeDashoffset=1-ck;p.style.opacity=ck>.001?1:0}}
+const land=(t,L)=>{const u=t-L;return u<0?0:-46*Math.exp(-11*u)*Math.sin(30*u)};
+function group(x,y,s,rx,ry){$('#g').style.transform=`translate3d(${x}px,${y}px,0) scale3d(${s},${s},${s}) rotateX(${rx}deg) rotateY(${ry}deg)`}
+const IL=[.344,.688,1.031,1.375],IF=[[-900,-420,700,-70,60],[880,-520,760,-60,-75],[-820,560,720,75,50],[860,520,820,70,-65]];
+function intro(t){document.body.style.background='rgb(238,236,245)';$('#wall').style.display='none';document.querySelectorAll('.tx,#r,#patch').forEach(e=>e.style.display='none');
+ const fl=seg(t,2.38,2.86),z=Math.pow(fl,2.6);group(960,540,lp(1.12,1.2,seg(t,0,2.4)),lp(9,2,out(seg(t,0,2.3))),lp(-13,3,out(seg(t,0,2.3)))*(1-fl));
+ const ck=io(seg(t,1.47,1.76));
+ for(let i=0;i<4;i++){const p=seg(t,IL[i]-.5,IL[i]),q=p*p*(1.6-.6*p),f=IF[i];let jolt=0;IL.forEach((l,j)=>{if(j!=i&&t>IL[i])jolt+=land(t,l)*.18});
+  tile(i,lp(f[0],POS[i][0],out(p)),lp(f[1],POS[i][1],out(p)),lp(f[2],0,q)+land(t,IL[i])+jolt,f[3]*(1-q),f[4]*(1-q),30*(1-q),C[i],1,ck,lp(-2.2,2.2,seg(t,1.72,2.32)),t<IL[i]-.5?0:1)}
+ // the ink tile floods the frame, the tick retracts to a point, the film's own tile grows from there
+ const k=$('#ink');if(fl>0){const cx=lp(960+P*1.2,1004,io(fl)),cy=lp(540+P*1.2,575,io(fl)),w=lp(238,3400,z);k.style.display='block';k.style.cssText=`position:absolute;display:block;background:rgb(20,17,30);left:${cx-w/2}px;top:${cy-w/2}px;width:${w}px;height:${w}px;border-radius:${w*.26}px`;
+  k.innerHTML=`<svg viewBox="0 0 138 138" style="left:50%;top:50%;width:${240}px;height:240px;margin:-120px 0 0 -120px"><path d="M37 71L61 95L106 46" fill=none stroke=rgb(221,220,222) stroke-width=18 stroke-linecap=round stroke-linejoin=round pathLength=1 stroke-dasharray="1 2" stroke-dashoffset="${io(seg(t,2.5,2.84))}"/></svg>`}else k.style.display='none';
+ const f=$('#f0'),g=seg(t,2.76,3.36);if(t>2.76){const s=g>=1?1:1-Math.exp(-7*g)*Math.cos(9*g)*(1-g);f.style.display='block';f.style.transformOrigin='1004px 575px';f.style.transform=`scale(${Math.max(.02,s)}) rotate(${(1-out(g))*-50}deg)`;f.style.clipPath=`inset(330px 690px 265px 780px)`;if(g>=1){f.style.clipPath='none'}
+  if(g>0)k.innerHTML=''}else f.style.display='none'}
+// film time 55.0 = 0 here. hits: .42 .76 1.10 1.44, tick 1.88
+const OL=[.42,.76,1.10,1.44],OF=[[385,596,113],[1395,470,108],[1505,470,108],[492,599,107]],FC=[[143,92,230],[221,219,224],[221,219,224],[28,26,34]];
+function outro(t){document.querySelectorAll('.tx,#r,#patch,#wall').forEach(e=>e.style.display='block');$('#ink').style.display=$('#f0').style.display='none';
+ const w=$('#wall'),q=out(seg(t,0,.75));w.style.transform=`translateY(${-150*q}px)`;w.style.opacity=1-io(seg(t,.05,.62));
+ const pa=$('#patch');pa.style.cssText=`position:absolute;left:322px;top:538px;width:230px;height:116px;background:rgb(238,236,245);transform:translateY(${-150*q}px);opacity:${t>0?1:0}`;
+ const m=io(seg(t,1.95,2.6)),S=lp(1.38,.96,m),gx=960,gy=lp(520,292,m),idle=seg(t,2.6,3.4);
+ group(gx,gy,S,lp(8,0,out(seg(t,0,2)))+idle*3*Math.sin((t-2.6)*1.5),lp(-12,0,out(seg(t,0,2)))+idle*9*Math.sin((t-2.6)*1.25));
+ const ck=io(seg(t,1.58,1.9));
+ for(let i=0;i<4;i++){const st=[0,.1,.3,.02][i],p=seg(t,st,OL[i]),xy=io(p),f=OF[i],arc=Math.sin(Math.PI*Math.pow(p,.8))*(i==0?160:i==3?200:320);let j=0;OL.forEach((l,k)=>{if(k!=i&&t>OL[i])j+=land(t,l)*.18});
+  const rip=t>4.3?26*Math.max(0,Math.sin((t-4.3-i*.13)*6))*(t-4.3-i*.13>0&&t-4.3-i*.13<.524?1:0):0;
+  tile(i,lp((f[0]-gx)/S,POS[i][0],xy),lp((f[1]-gy)/S,POS[i][1],xy)+(i==3?95*Math.sin(Math.PI*p):0),arc+land(t,OL[i])+j+rip,(i==0?0:360)*(1-xy)*(i%2?1:-1)*(p<1?1:0),(i==3?360:0)*(1-xy),0,C[i].map((v,k)=>lp(FC[i][k],v,io(seg(p,.2,.9)))),lp(f[2]/200/S,1,xy),ck,t<3?lp(-2.2,2.2,seg(t,1.86,2.5)):lp(-2.2,2.2,seg(t,4.3,5.1)),i==1||i==2?seg(t,st,st+.12):1)}
+ document.querySelectorAll('#w b').forEach((b,i)=>{b.style.overflow='hidden';b.firstChild.style.transform=`translateY(${(1-out(seg(t,2.15+i*.13,2.75+i*.13)))*112}%)`});
+ const up=(s,a)=>{$(s+' span').style.transform=`translateY(${(1-out(seg(t,a,a+.55)))*110}%)`};up('#tg',2.75);up('#u',3.05);up('#d',3.35);$('#r').style.transform=`scaleX(${io(seg(t,3.05,3.7))})`}
+window.draw=(m,t)=>m=='intro'?intro(t):outro(t)
+</script>
