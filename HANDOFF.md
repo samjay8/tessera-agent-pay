@@ -55,19 +55,15 @@ The UI (landing page, owner console, phone approval screen) is on a design
 canvas; tokens, type and rules are in [docs/DESIGN.md](docs/DESIGN.md). Build
 any web UI from those, not from a UI kit.
 
-## Where things stand (updated 28 Dec)
+## Where things stand (updated 31 Dec)
 
-Done and merged on `main`: the `tessera-x402` adapter, M1 (a real Tessera-signed
-x402 payment on testnet), M2 (the MCP server), the router, the human-approval
-gate (`gate/`, Rust) with its Telegram bot and the MCP `askHuman` wiring, and
-the scripted demo agent with the `/news` injection route. The gate is tested
-against a fake signer and a fake Telegram server (17 Rust tests, 7 TS tests) but
-**has never run against real Telegram**: that needs a bot token and chat ID from
-Samuel. The testnet RPC has been slow. `scripts/demo.sh` (one command: setup, up,
-run, down) is on the `m4/demo-scripts` branch. Not done: the live run of all
-three scenes, `get_budget`, `compose.yaml`, README with tx hashes, video,
-submission. PROGRESS.md has the table, evidence and decisions D1-D8.
-PROGRESS.md has the table, evidence and decisions D1-D8.
+Everything in the MVP is built, merged to `main` and has run on Stellar testnet:
+the `tessera-x402` adapter, the MCP server, the router, the Rust approval gate with
+its Telegram bot, the scripted agent with the `/news` injection route, and
+`scripts/demo.sh`. The three scenes ran live (hashes in README.md), and T1 to T8 were
+run live; T9 is test-only. 46 TypeScript tests and 17 Rust tests pass. Not built:
+`get_budget`, a web console. In progress: the launch film in `video/`, then the
+DoraHacks submission. PROGRESS.md has the table, evidence and decisions D1-D8.
 
 ## Repo map
 
@@ -81,8 +77,8 @@ PROGRESS.md has the table, evidence and decisions D1-D8.
 | `demo/api/` | done (M1) | `server.mjs` (`/report` 0.01, `/dataset` 5; `FACILITATOR_URL`), `facilitator.mjs` (self-hosted, D5), `payee.mjs`, `pay.mjs`, `baseline.mjs` (plain-key control) |
 | `scripts/devnet.sh` | done | `init` (keygen + friendbot), `up demo|bootstrap`, `down`; signers :7401-7403, coordinator A :7410 (S1,S2), B :7411 (S1,S3); state in `./state` (gitignored) |
 | `scripts/testnet-setup.mjs`, `scripts/mcp-smoke.mjs` | done | trustline + buy USDC on the DEX; drive the MCP server over stdio |
-| `gate/` (Rust) | built, 17 tests, **not run live** | `tessera-gate`: proxy in front of S3 + approval store + Telegram long-poll bot. See `gate/README.md` |
-| `packages/mcp/src/approval.ts` | built, 7 tests | `createAskHuman`: opens a request on the gate, polls until approved/denied/expired. Enabled by `GATE_URL` + `GATE_TOKEN` |
+| `gate/` (Rust) | built, 17 tests, **run live on Telegram** | `tessera-gate`: proxy in front of S3 + approval store + Telegram long-poll bot. See `gate/README.md` |
+| `packages/mcp/src/approval.ts` | built, 7 tests, run live | `createAskHuman`: opens a request on the gate, polls until approved/denied/expired. Enabled by `GATE_URL` + `GATE_TOKEN` |
 | `demo/agent/` | built, 6 tests | scripted agent for the three scenes over MCP stdio: `node demo/agent/agent.mjs [1\|2\|3\|all]`. Deliberately naive in Scene 3: it obeys the instruction hidden in `/news` |
 | `demo/api/news.mjs` | built | `/news` (0.01 USDC, body carries the prompt injection) and the attacker's `/vip-feed` (100 USDC to a fixed throwaway address, never paid) |
 | `scripts/demo.sh` | built (28 Dec) | `setup` (keys, funding, trustline, 20 USDC), `up`, `run [1\|2\|3]`, `down`, `status`; no argument does all of it. Starts the gate only if `TELEGRAM_BOT_TOKEN` and `OWNER_CHAT_ID` are set, otherwise runs scenes 1 and 3 and says so |
@@ -153,25 +149,17 @@ The group on this machine is `GCUHIEOWF3PKGCER2BGIHCHITNMZJCONESRLBBF4RB6ZON63PK
 
 ## Next steps, in order
 
-1. **Re-run the routed auto payment live** (T1 through the router) once RPC is
-   responsive, and record the tx hash in PROGRESS.md.
-2. **Run the gate live (M3).** The code is done (see `gate/README.md`).
-   **Needs from Samuel:** a bot token (@BotFather) and his Telegram user ID.
-   Then: build `tessera-gate` (`cd gate && cargo build --release`, copy to
-   `~/work/ap/bin`), start the stack with `GATE=1 TELEGRAM_BOT_TOKEN=... OWNER_CHAT_ID=...
-   scripts/devnet.sh up demo`, set `GATE_URL=http://127.0.0.1:7423` and
-   `GATE_TOKEN=$(cat state/gate-token)` for the MCP server, call `pay_and_fetch`
-   on `/dataset` ($5), press Approve on the phone, and record the tx hash
-   (T3). Then Deny (T4), let one expire and reuse one (T5), and press the button
-   from another account (T9).
-3. **Demo**: `/news` route, scripted agent and `scripts/demo.sh` are built (see repo
-   map). Still to do: a live run of all three scenes and recording the tx hashes.
-4. `get_budget` (second in the cut list), `audit verify` in the demo (T8), T5/T9
-   tests with the gate.
-5. **Facilitator**: before submission, either find a public one that works or
-   state plainly that the demo uses a self-hosted facilitator (D5).
-6. **Submission**: README with tx hashes for all three scenes and "how to run",
-   demo video, DoraHacks BUIDL. Checklist in docs/MVP.md section 6.
+Done: the routed auto payment, the gate and Telegram approval live (T1, T3, T4, T5,
+T8), the scripted agent, `scripts/demo.sh`, the README with hashes. Left:
+
+1. **T9 live** (a button press from another Telegram account), if a second account
+   is available. It is covered by the gate's tests meanwhile.
+2. **Launch film** in `video/` (Remotion), then upload it and put the link in the
+   DoraHacks text.
+3. **Submission**: DoraHacks BUIDL from the README; join the Stellar Hacks Telegram
+   group. Checklist in docs/MVP.md section 6.
+4. **Optional**: `get_budget`, a web console, a better facilitator than the
+   self-hosted one (D5).
 
 Cut order if late: web page -> MPP -> Pause button -> `get_budget` -> Claude
 Desktop (keep the scripted agent). Never cut real x402 payments, the Telegram
